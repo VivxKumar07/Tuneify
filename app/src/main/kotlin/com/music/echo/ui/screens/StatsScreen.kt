@@ -38,6 +38,7 @@ import com.music.innertube.models.WatchEndpoint
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
 import echo.music.iad1tya.constants.StatPeriod
 import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.toMediaMetadata
@@ -168,6 +169,7 @@ fun StatsScreen(
       emptyList()
     }
 
+  DynamicArtworkBackground {
   Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
       state = lazyListState,
@@ -387,6 +389,9 @@ fun StatsScreen(
 
     TopAppBar(
       title = { Text(stringResource(R.string.stats)) },
+      colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent
+      ),
       navigationIcon = {
         IconButton(
           onClick = navController::navigateUp,
@@ -437,5 +442,6 @@ fun StatsScreen(
         periodLabel = currentPeriodLabel
       )
     }
+  }
   }
 }

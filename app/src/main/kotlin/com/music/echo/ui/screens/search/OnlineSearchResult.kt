@@ -17,6 +17,8 @@ import coil3.compose.AsyncImage
 import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
 import echo.music.iad1tya.ui.component.glass.LocalDynamicAccentColor
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
+import echo.music.iad1tya.ui.component.glass.dynamicGlassBase
+import echo.music.iad1tya.ui.component.glass.dynamicGlassSurface
 import echo.music.iad1tya.ui.theme.TuneifyTokens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -241,6 +243,7 @@ fun OnlineSearchResult(
       }
       val cardShape = RoundedCornerShape(16.dp)
 
+      val cardAccent = LocalDynamicAccentColor.current
       Box(
         modifier = Modifier
           .fillMaxWidth()
@@ -248,15 +251,15 @@ fun OnlineSearchResult(
           .shadow(elevation = 6.dp, shape = cardShape, ambientColor = Color(0x60000000), spotColor = Color(0x40000000))
           .clip(cardShape)
           .background(
-            if (isItemActive) Brush.linearGradient(listOf(Color(0x55285438), Color(0x35163020)))
-            else Brush.linearGradient(listOf(Color(0x38183022), Color(0x220D1A12))),
+            if (isItemActive) dynamicGlassSurface(cardAccent, alpha = 0.34f, tintWeight = 0.24f)
+            else dynamicGlassSurface(cardAccent, alpha = 0.20f, tintWeight = 0.14f),
             cardShape
           )
           .border(
             width = 1.dp,
             brush = Brush.linearGradient(
-              if (isItemActive) listOf(LocalDynamicAccentColor.current.copy(0.7f), Color(0x20FFFFFF))
-              else listOf(Color(0x50FFFFFF), Color(0x10FFFFFF))
+              if (isItemActive) listOf(cardAccent.copy(0.65f), Color(0x20FFFFFF))
+              else listOf(Color(0x2EFFFFFF), Color(0x10FFFFFF))
             ),
             shape = cardShape
           )
@@ -291,7 +294,7 @@ fun OnlineSearchResult(
             modifier = Modifier
               .size(52.dp)
               .clip(RoundedCornerShape(12.dp))
-              .background(Color(0xFF102418))
+              .background(dynamicGlassBase(cardAccent))
           ) {
             if (!item.thumbnail.isNullOrBlank()) {
               AsyncImage(
@@ -393,10 +396,10 @@ fun OnlineSearchResult(
         shape = RoundedCornerShape(24.dp),
         colors =
           OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color(0x40163022),
-            unfocusedContainerColor = Color(0x3012241A),
+            focusedContainerColor = dynamicGlassSurface(dynamicAccent, alpha = 0.28f),
+            unfocusedContainerColor = dynamicGlassSurface(dynamicAccent, alpha = 0.20f),
             focusedBorderColor = dynamicAccent.copy(alpha = 0.8f),
-            unfocusedBorderColor = Color(0x35FFFFFF),
+            unfocusedBorderColor = Color(0x2AFFFFFF),
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White
           ),

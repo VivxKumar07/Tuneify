@@ -98,6 +98,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.ui.component.LocalTuneiAnchorState
+import echo.music.iad1tya.ui.component.TuneiAnchorState
+import echo.music.iad1tya.ui.component.TuneiSharedOverlay
 import echo.music.iad1tya.ui.component.glass.LocalDynamicAccentColor
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
 import androidx.compose.ui.util.fastAny
@@ -326,6 +329,25 @@ class MainActivity : ComponentActivity() {
           arrayOf(Manifest.permission.POST_NOTIFICATIONS),
           1000
         )
+      }
+    }
+
+    // Request unrestricted background battery optimization once on initial setup for reliable background playback (MIUI/HyperOS/OxygenOS)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      val prefs = getSharedPreferences("tuneify_permissions", MODE_PRIVATE)
+      val hasPromptedBattery = prefs.getBoolean("battery_opt_prompted", false)
+      val powerManager = getSystemService(android.os.PowerManager::class.java)
+      if (!hasPromptedBattery && powerManager != null && !powerManager.isIgnoringBatteryOptimizations(packageName)) {
+        prefs.edit().putBoolean("battery_opt_prompted", true).apply()
+        try {
+          val intent = Intent(
+            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            android.net.Uri.parse("package:$packageName")
+          )
+          startActivity(intent)
+        } catch (_: Exception) {
+          // Ignore on devices that block direct battery optimization dialog
+        }
       }
     }
 
@@ -561,6 +583,7 @@ class MainActivity : ComponentActivity() {
     }
 
     LaunchedEffect(Unit) {
+      if (BuildConfig.DEBUG) return@LaunchedEffect
       kotlinx.coroutines.delay(2000L)
       echo.music.iad1tya.echomusic.updater.checkForUpdate(
         context = context,
@@ -581,11 +604,11 @@ class MainActivity : ComponentActivity() {
     }
 
     val HasShownBirthdayNotificationKey = remember {
-      androidx.datastore.preferences.core.booleanPreferencesKey("has_shown_birthday_notification")
+      androidx.datastore.preferences.core.booleanPreferencesKey("has_shown_tuneify_birthday_2026")
     }
     LaunchedEffect(Unit) {
       val today = java.time.LocalDate.now()
-      if (today.month == java.time.Month.OCTOBER && today.dayOfMonth == 14) {
+      if (today.month == java.time.Month.MAY && today.dayOfMonth == 15) {
         val prefs = context.dataStore.data.first()
         val hasShown = prefs[HasShownBirthdayNotificationKey] ?: false
         if (!hasShown) {
@@ -620,8 +643,8 @@ class MainActivity : ComponentActivity() {
             val notification =
               androidx.core.app.NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_tuneify_notification)
-                .setContentTitle("Happy Birthday Aditya!")
-                .setContentText("Today is the developer's birthday!")
+                .setContentTitle("Happy Birthday Vivek! 🎉")
+                .setContentText("Celebrating Vivek Kumar (@VivxKumar07) — creator of Tuneify!")
                 .setLargeIcon(bitmap)
                 .setStyle(
                   androidx.core.app.NotificationCompat.BigPictureStyle()
@@ -1235,6 +1258,7 @@ class MainActivity : ComponentActivity() {
           LocalSyncUtils provides syncUtils,
           LocalListenTogetherManager provides listenTogetherManager,
           LocalDynamicAccentColor provides (themeColor.takeIf { it != Color.Unspecified } ?: TuneifyGlassTokens.VoltLime),
+          LocalTuneiAnchorState provides remember { TuneiAnchorState() },
         ) {
           Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -1274,8 +1298,7 @@ class MainActivity : ComponentActivity() {
                   currentRoute != "update" &&
                   currentRoute != "listen_together/chat" &&
                   currentRoute != "ambient_mode" &&
-                  currentRoute != "uptime" &&
-                  currentRoute?.startsWith("settings") != true
+                  currentRoute != "uptime"
               ) {
                 Box {
                   BottomSheetPlayer(
@@ -1311,6 +1334,27 @@ class MainActivity : ComponentActivity() {
                     navigationItems = navigationItems,
                     currentRoute = currentRoute,
                     onItemClick = onNavItemClick,
+                    onItemDoubleClick = { screen ->
+                      if (playerBottomSheetState.isExpanded) {
+                        playerBottomSheetState.collapseSoft()
+                      }
+                      if (screen == Screens.Search) {
+                        if (currentRoute != Screens.Search.route) {
+                          navController.navigate(Screens.Search.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                          }
+                        }
+                        try {
+                          navController.getBackStackEntry(Screens.Search.route).savedStateHandle["focusSearch"] = true
+                        } catch (_: Exception) {
+                          navController.currentBackStackEntry?.savedStateHandle?.set("focusSearch", true)
+                        }
+                      } else {
+                        onNavItemClick(screen, currentRoute == screen.route)
+                      }
+                    },
                     pureBlack = pureBlack,
                     accountImageUrl = accountImageUrl,
                     isProfileActive = showSettingDialoge,
@@ -1352,26 +1396,30 @@ class MainActivity : ComponentActivity() {
                           }
                           .background(if (pureBlack) Color.Black else Color.Transparent)
                     )
+
+                    TuneiSharedOverlay(sheetState = playerBottomSheetState)
                   }
                 } else {
                 if (
                   currentRoute != "update" &&
                     currentRoute != "listen_together/chat" &&
                     currentRoute != "ambient_mode" &&
-                    currentRoute != "uptime" &&
-                    currentRoute?.startsWith("settings") != true
+                    currentRoute != "uptime"
                 ) {
-                  BottomSheetPlayer(
-                    state = playerBottomSheetState,
-                    navController = navController,
-                    pureBlack = pureBlack,
-                    expandQueueRequested = expandQueueRequested,
-                    onQueueExpanded = { expandQueueRequested = false },
-                    showPlayerMenuRequested = showPlayerMenuRequested,
-                    onPlayerMenuShown = { showPlayerMenuRequested = false },
-                    showLyricsRequested = showLyricsRequested,
-                    onLyricsShown = { showLyricsRequested = false },
-                  )
+                  Box {
+                    BottomSheetPlayer(
+                      state = playerBottomSheetState,
+                      navController = navController,
+                      pureBlack = pureBlack,
+                      expandQueueRequested = expandQueueRequested,
+                      onQueueExpanded = { expandQueueRequested = false },
+                      showPlayerMenuRequested = showPlayerMenuRequested,
+                      onPlayerMenuShown = { showPlayerMenuRequested = false },
+                      showLyricsRequested = showLyricsRequested,
+                      onLyricsShown = { showLyricsRequested = false },
+                    )
+                    TuneiSharedOverlay(sheetState = playerBottomSheetState)
+                  }
                 }
 
                 Box(

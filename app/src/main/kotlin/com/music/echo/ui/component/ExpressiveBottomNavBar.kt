@@ -4,9 +4,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,20 +47,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
+import echo.music.iad1tya.ui.component.glass.dynamicGlassBase
+import echo.music.iad1tya.ui.component.glass.dynamicGlassSurface
 import echo.music.iad1tya.ui.screens.Screens
 
 /**
  * Tuneify Perfect-Pill Liquid Glass Bottom Navigation Bar.
  *
- * Implements a floating liquid glass pill container with a sliding Volt Lime highlighter pill
+ * Implements a floating liquid glass pill container with a sliding highlighter pill
  * that smoothly glides with spring animation between navigation options.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExpressiveBottomNavBar(
   navigationItems: List<Screens>,
   currentRoute: String?,
   onItemClick: (Screens, Boolean) -> Unit,
   modifier: Modifier = Modifier,
+  onItemDoubleClick: ((Screens) -> Unit)? = null,
   pureBlack: Boolean = false,
   accountImageUrl: String? = null,
   isProfileActive: Boolean = false,
@@ -80,9 +85,9 @@ fun ExpressiveBottomNavBar(
   } else {
     Brush.verticalGradient(
       listOf(
-        Color(0x55284B35), // Top specular liquid glass sheen
-        Color(0x3514261B),
-        Color(0x3D0D1911)
+        dynamicGlassSurface(dynamicAccent, alpha = 0.34f, tintWeight = 0.16f),
+        dynamicGlassSurface(dynamicAccent, alpha = 0.22f, tintWeight = 0.14f),
+        dynamicGlassSurface(dynamicAccent, alpha = 0.26f, tintWeight = 0.14f)
       )
     )
   }
@@ -120,15 +125,15 @@ fun ExpressiveBottomNavBar(
         spotColor = Color(0x80000000)
       )
       .clip(navShape)
-      .background(Color(0xD908170E), navShape)
+      .background(dynamicGlassBase(dynamicAccent, tintWeight = 0.12f).copy(alpha = 0.85f), navShape)
       .background(containerBrush, navShape)
       .border(
-        width = 1.25.dp,
+        width = 1.dp,
         brush = Brush.linearGradient(
           listOf(
-            Color(0x70FFFFFF), // Bright frosted top edge
-            Color(0x18FFFFFF),
-            Color(0x35C6F53D)  // Subtle lime rim highlight
+            Color(0x48FFFFFF),
+            Color(0x16FFFFFF),
+            dynamicAccent.copy(alpha = 0.30f)
           )
         ),
         shape = navShape
@@ -233,13 +238,22 @@ fun ExpressiveBottomNavBar(
                 scaleX = itemScale
                 scaleY = itemScale
               }
-              .clickable(
+              .combinedClickable(
                 interactionSource = interactionSource,
-                indication = null
-              ) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onItemClick(screen, isSelected)
-              },
+                indication = null,
+                onClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  onItemClick(screen, isSelected)
+                },
+                onDoubleClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  if (onItemDoubleClick != null) {
+                    onItemDoubleClick(screen)
+                  } else {
+                    onItemClick(screen, isSelected)
+                  }
+                }
+              ),
             contentAlignment = Alignment.Center
           ) {
             Column(

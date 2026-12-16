@@ -1,6 +1,5 @@
 package com.music.paxsenix
 
-import android.content.Context
 import com.music.paxsenix.models.LyricsResponse
 import com.music.paxsenix.models.SearchResponse
 import com.music.paxsenix.models.SearchResult
@@ -23,25 +22,25 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.Json
-import timber.log.Timber
+
+private object Timber {
+  fun d(message: String) = Unit
+  fun w(message: String) = Unit
+  fun e(t: Throwable? = null, message: String = "") = Unit
+  fun e(message: String) = Unit
+}
 
 object Paxsenix {
   @Volatile private var client: HttpClient? = null
   private var appVersion: String = "Unknown"
 
-  fun init(context: Context) {
+  fun init(version: String = "1.1.0") {
     if (client != null) return
 
     synchronized(this) {
       if (client != null) return
 
-      appVersion =
-        try {
-          context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Unknown"
-        } catch (e: Exception) {
-          Timber.e(e, "Failed to get app version")
-          "Unknown"
-        }
+      appVersion = version
 
       Timber.d("Initializing Paxsenix with version: $appVersion")
 

@@ -198,9 +198,9 @@ class BottomSheetState(
   }
 
   fun performFling(velocity: Float, onDismiss: (() -> Unit)?) {
-    if (velocity > 250) {
+    if (velocity > 200) {
       expand()
-    } else if (velocity < -250) {
+    } else if (velocity < -120) {
       if (value < collapsedBound && onDismiss != null) {
         dismiss()
         onDismiss.invoke()
@@ -210,7 +210,7 @@ class BottomSheetState(
     } else {
       val l0 = dismissedBound
       val l1 = (collapsedBound - dismissedBound) / 2
-      val l2 = (expandedBound - collapsedBound) / 2
+      val l2 = (expandedBound - 96.dp).coerceAtLeast(collapsedBound + 1.dp)
       val l3 = expandedBound
 
       when (value) {

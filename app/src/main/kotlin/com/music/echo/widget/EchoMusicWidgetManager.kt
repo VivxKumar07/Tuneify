@@ -157,6 +157,22 @@ constructor(
       }
     }
 
+    // Tunei Companion Widget (4x2)
+    val tuneiComponent = ComponentName(context, TuneiWidgetReceiver::class.java)
+    val tuneiWidgetIds = appWidgetManager.getAppWidgetIds(tuneiComponent)
+    if (tuneiWidgetIds.isNotEmpty()) {
+      val tuneiViews =
+        createTuneiCompanionRemoteViews(
+          title,
+          artist,
+          roundedAlbumArt,
+          isPlaying,
+        )
+      tuneiWidgetIds.forEach { widgetId ->
+        appWidgetManager.updateAppWidget(widgetId, tuneiViews)
+      }
+    }
+
     // 3. Echo Compact Glow (2x2)
     val squareComponent = ComponentName(context, EchoSquareWidgetReceiver::class.java)
     val squareWidgetIds = appWidgetManager.getAppWidgetIds(squareComponent)
@@ -1005,6 +1021,59 @@ constructor(
     views.setOnClickPendingIntent(R.id.widget_play_pause_container, getPlayPauseIntent())
     views.setOnClickPendingIntent(R.id.widget_next_button, getNextIntent())
     views.setOnClickPendingIntent(R.id.widget_queue_button, getQueueIntent())
+
+    return views
+  }
+
+  private fun createTuneiCompanionRemoteViews(
+    title: String,
+    artist: String,
+    roundedAlbumArt: Bitmap?,
+    isPlaying: Boolean,
+  ): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_tunei_companion)
+
+    views.setTextViewText(R.id.widget_song_title, title)
+    views.setTextViewText(R.id.widget_artist_name, artist)
+
+    views.setImageViewBitmap(
+      R.id.widget_album_art,
+      roundedAlbumArt ?: getRoundedDefaultIcon(24f),
+    )
+
+    val playIcon = if (isPlaying) R.drawable.ic_widget_pause_bold_white else R.drawable.ic_widget_play_bold_white
+    views.setImageViewResource(R.id.widget_play_pause, playIcon)
+
+    val spriteRes =
+      if (!isPlaying) {
+        R.drawable.tunei_px_sleep_0
+      } else {
+        val activeSprites = intArrayOf(
+          R.drawable.tunei_px_dj_0,
+          R.drawable.tunei_px_mic_0,
+          R.drawable.tunei_px_guitar_0,
+          R.drawable.tunei_px_vibe_0,
+          R.drawable.tunei_px_happy,
+          R.drawable.tunei_px_wave_0,
+        )
+        val idx = kotlin.math.abs(title.hashCode()) % activeSprites.size
+        activeSprites[idx]
+      }
+    val raw = android.graphics.BitmapFactory.decodeResource(context.resources, spriteRes)
+    if (raw != null) {
+      val crisp = Bitmap.createScaledBitmap(raw, 288, 288, false)
+      views.setImageViewBitmap(R.id.widget_tunei_cat, crisp)
+    } else {
+      views.setImageViewResource(R.id.widget_tunei_cat, spriteRes)
+    }
+
+    views.setOnClickPendingIntent(R.id.widget_tunei_cat, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_album_art, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_song_title, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_artist_name, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_prev_button, getPreviousIntent())
+    views.setOnClickPendingIntent(R.id.widget_play_pause_container, getPlayPauseIntent())
+    views.setOnClickPendingIntent(R.id.widget_next_button, getNextIntent())
 
     return views
   }

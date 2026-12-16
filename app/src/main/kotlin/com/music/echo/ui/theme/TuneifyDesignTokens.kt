@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Tuneify Design System — **Material 3 Expressive, "Deep Forest / Volt Lime"**.
+ * Tuneify Design System â€” **Material 3 Expressive, "Deep Forest / Volt Lime"**.
  *
  * The identity in one line: near-black green canvas, deep forest-green tonal surfaces, and a single
  * vibrant lime accent that behaves like a light source. Everything else is quiet.
@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.dp
  * Rules that matter more than the values:
  * 1. **One accent per screen.** Lime is the primary action and the live state. It is never used as
  *    background decoration behind text.
- * 2. **Elevation is soft.** Shadows are wide, low-opacity and tinted by the surface beneath them —
+ * 2. **Elevation is soft.** Shadows are wide, low-opacity and tinted by the surface beneath them â€”
  *    never hard offset blocks. Most separation still comes from tonal steps
- *    (`surfaceContainerLow` → `surfaceContainerHigh`), not from shadows.
+ *    (`surfaceContainerLow` â†’ `surfaceContainerHigh`), not from shadows.
  * 3. **Radii are generous and consistent.** Artwork, cards and sheets each own one radius. Avoid
  *    pills except for the navigation indicator and the primary play control.
  * 4. **Gradients are controlled.** At most one subtle radial glow per screen, always low alpha.
@@ -36,22 +36,22 @@ import androidx.compose.ui.unit.dp
 object TuneifyTokens {
 
   // ---------------------------------------------------------------------------------------------
-  // Brand core — the fixed identity. Never remapped by the user's theme-colour preference.
+  // Brand core â€” the fixed identity. Never remapped by the user's theme-colour preference.
   // ---------------------------------------------------------------------------------------------
   object Brand {
     /** The one accent. "Volt" lime: vivid, slightly green-shifted, legible with near-black text. */
-    val Lime = Color(0xFFC6F53D)
+    val Lime = Color(0xFFDC143C)
 
     /** Pressed / pressed-container lime. */
-    val LimeDeep = Color(0xFFA9D62C)
+    val LimeDeep = Color(0xFFB01030)
 
     /** Tonal lime for containers and highlight fills. */
-    val LimeSoft = Color(0xFFE9FFB4)
+    val LimeSoft = Color(0xFFFFD6DE)
 
     /** Text and icons placed directly on lime. */
-    val OnLime = Color(0xFF0B1408)
+    val OnLime = Color(0xFFFFFFFF)
 
-    /** Deep forest green — secondary brand surface. */
+    /** Deep forest green â€” secondary brand surface. */
     val Forest = Color(0xFF1E5B3A)
     val ForestDeep = Color(0xFF0E3324)
 
@@ -79,7 +79,7 @@ object TuneifyTokens {
     val TextPrimary = Color(0xFF0A140E)
     val TextSecondary = Color(0xFF54655A)
 
-    /** Strong outline. Interactive elements only — never on content cards. */
+    /** Strong outline. Interactive elements only â€” never on content cards. */
     val Border = Color(0xFF0A140E)
 
     /** Hairline separator. Card edges, dividers, list rules. */
@@ -100,7 +100,7 @@ object TuneifyTokens {
   }
 
   object Dark {
-    /** Near-black with a green tint — never pure #000 except in the explicit pure-black mode. */
+    /** Near-black with a green tint â€” never pure #000 except in the explicit pure-black mode. */
     val Background = Color(0xFF07120C)
     val Surface = Color(0xFF0C1A12)
     val Elevated = Color(0xFF14251A)
@@ -193,31 +193,31 @@ object TuneifyTokens {
 
   /** Contrast-correct foreground for an arbitrary accent color. */
   fun onAccent(color: Color): Color =
-    if (color.luminance() > 0.5f) Color(0xFF0B1408) else Color(0xFFFFFFFF)
+    if (color.luminance() > 0.5f) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
 
   // ---------------------------------------------------------------------------------------------
   // Geometry
   // ---------------------------------------------------------------------------------------------
 
-  /** 0dp — full-bleed dividers and the bottom edge of docking bars. */
+  /** 0dp â€” full-bleed dividers and the bottom edge of docking bars. */
   val RadiusSharp = 0.dp
 
-  /** 8dp — thumbnails, badges, chips, small indicators. */
+  /** 8dp â€” thumbnails, badges, chips, small indicators. */
   val RadiusSmall = 8.dp
 
-  /** 14dp — buttons, inputs, list containers, dialogs. */
+  /** 14dp â€” buttons, inputs, list containers, dialogs. */
   val RadiusMedium = 14.dp
 
-  /** 18dp — artwork and content cards. */
+  /** 18dp â€” artwork and content cards. */
   val RadiusCard = 18.dp
 
-  /** 26dp — bottom sheets, the navigation bar and floating player chrome. */
+  /** 26dp â€” bottom sheets, the navigation bar and floating player chrome. */
   val RadiusSheet = 26.dp
 
-  /** 26dp — alias for prominent sections (matches [RadiusSheet]). */
+  /** 26dp â€” alias for prominent sections (matches [RadiusSheet]). */
   val RadiusLarge = 26.dp
 
-  /** 34dp — hero surfaces and full-width feature blocks. */
+  /** 34dp â€” hero surfaces and full-width feature blocks. */
   val RadiusXLarge = 34.dp
 
   /** Effectively circular. Reserved for the play control and the nav indicator. */
@@ -239,7 +239,7 @@ object TuneifyTokens {
   val BorderThick = 2.dp
 
   // ---------------------------------------------------------------------------------------------
-  // Spacing — everything sits on an 8dp grid so layouts line up by accident.
+  // Spacing â€” everything sits on an 8dp grid so layouts line up by accident.
   // ---------------------------------------------------------------------------------------------
   object Space {
     val Xxs = 2.dp
@@ -262,7 +262,7 @@ object TuneifyTokens {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Elevation — soft, wide, low-opacity. Used for the hero surfaces only.
+  // Elevation â€” soft, wide, low-opacity. Used for the hero surfaces only.
   // ---------------------------------------------------------------------------------------------
   val ShadowOffsetSmall = 2.dp
   val ShadowOffsetStandard = 3.dp
@@ -279,22 +279,22 @@ object TuneifyTokens {
  * because of how many effects it stacks.
  */
 object TuneifyMotion {
-  /** 140ms — press states, ripples, toggles. */
+  /** 140ms â€” press states, ripples, toggles. */
   const val Fast = 140
 
-  /** 220ms — fades, small position changes, lyric line swaps. */
+  /** 220ms â€” fades, small position changes, lyric line swaps. */
   const val Base = 220
 
-  /** 320ms — screen and artwork transitions. */
+  /** 320ms â€” screen and artwork transitions. */
   const val Slow = 320
 
-  /** 480ms — emphasised navigation and shared-element transitions. */
+  /** 480ms â€” emphasised navigation and shared-element transitions. */
   const val Emphasized = 480
 
   /** Press feedback: slight overshoot on release, no wobble. */
   fun <T> snappy() = spring<T>(dampingRatio = 0.9f, stiffness = Spring.StiffnessHigh)
 
-  /** The signature expansion used by artwork → player. Soft, confident settle. */
+  /** The signature expansion used by artwork â†’ player. Soft, confident settle. */
   fun <T> signature() = spring<T>(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
 
   /** Default for layout changes and shared-element transitions. */
@@ -424,7 +424,7 @@ fun Modifier.neoCard(
 }
 
 /**
- * A single, low-alpha radial glow. This is the only gradient the system allows behind content — it
+ * A single, low-alpha radial glow. This is the only gradient the system allows behind content â€” it
  * gives a screen a light source without turning into wallpaper.
  */
 fun Modifier.tuneifyGlow(
@@ -446,7 +446,7 @@ fun Modifier.tuneifyGlow(
   }
 
 /**
- * Halftone dot grid. Retained as an optional texture for empty states and hero surfaces only —
+ * Halftone dot grid. Retained as an optional texture for empty states and hero surfaces only â€”
  * never behind text-heavy content.
  */
 fun Modifier.halftoneTexture(

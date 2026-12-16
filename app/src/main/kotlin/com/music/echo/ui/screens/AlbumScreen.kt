@@ -88,6 +88,7 @@ import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
 import echo.music.iad1tya.constants.AlbumCanvasEnabledKey
 import echo.music.iad1tya.constants.AppBarHeight
 import echo.music.iad1tya.constants.HideExplicitKey
@@ -231,6 +232,8 @@ fun AlbumScreen(
     }
   }
 
+  DynamicArtworkBackground {
+  Box(modifier = Modifier.fillMaxSize()) {
   LazyColumn(
     state = lazyListState,
     contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
@@ -882,4 +885,6 @@ fun AlbumScreen(
         containerColor = Color.Transparent
       )
   )
+  }
+  }
 }

@@ -56,12 +56,12 @@ class CustomDownloadManager {
           val inputStream = BufferedInputStream(body.byteStream(), 256 * 1024)
 
           val downloadDir =
-            File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "echo_updates")
+            File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "tuneify_updates")
           if (!downloadDir.exists()) {
             downloadDir.mkdirs()
           }
 
-          val outputFile = File(downloadDir, "echomusic.apk")
+          val outputFile = File(downloadDir, "tuneify.apk")
           val outputStream = BufferedOutputStream(FileOutputStream(outputFile), 256 * 1024)
 
           val buffer = ByteArray(131072)

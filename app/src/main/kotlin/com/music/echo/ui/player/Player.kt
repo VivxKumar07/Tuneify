@@ -45,6 +45,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -176,6 +179,7 @@ import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+
 import echo.music.iad1tya.applecanvas.AppleMusicCanvasProvider
 import echo.music.iad1tya.canvas.CanvasArtwork
 import echo.music.iad1tya.canvas.TidalCanvasProvider
@@ -226,9 +230,19 @@ import echo.music.iad1tya.ui.component.SquigglySlider
 import echo.music.iad1tya.ui.theme.TuneifyTokens
 import echo.music.iad1tya.ui.theme.neoShadow
 import echo.music.iad1tya.ui.component.glass.AudioWaveformVisualizer
+import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
 import echo.music.iad1tya.ui.component.glass.GlassPill
+import echo.music.iad1tya.ui.component.glass.LocalDynamicAccentColor
 import echo.music.iad1tya.ui.component.glass.OrganicArtworkContainer
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
+import echo.music.iad1tya.ui.component.glass.dynamicGlassBase
+import echo.music.iad1tya.ui.component.glass.dynamicGlassSurface
+import com.music.innertube.YouTube
+import com.music.innertube.models.SongItem
+import com.music.innertube.models.WatchEndpoint
+import com.music.innertube.models.YouTubeClient
+import echo.music.iad1tya.models.toMediaMetadata
+import echo.music.iad1tya.playback.queues.YouTubeQueue
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.draw.drawBehind
 import echo.music.iad1tya.ui.component.WavySlider
@@ -513,14 +527,14 @@ fun BottomSheetPlayer(
         ) {
           Text("AUTOMIX  ${dbg.status}", style = mono, color = Color.White)
           Text(
-            "out: ${dbg.outBpm?.let { "%.1f bpm".format(it) } ?: "—"}" +
+            "out: ${dbg.outBpm?.let { "%.1f bpm".format(it) } ?: "â€”"}" +
               (dbg.outConfidence?.let { "  conf %.2f".format(it) } ?: "") +
               (dbg.outMixOutMs?.takeIf { it > 0 }?.let { "  mixOut ${makeTimeString(it)}" } ?: ""),
             style = mono,
             color = Color.White.copy(alpha = 0.85f)
           )
           Text(
-            "in:  ${dbg.inBpm?.let { "%.1f bpm".format(it) } ?: "—"}" +
+            "in:  ${dbg.inBpm?.let { "%.1f bpm".format(it) } ?: "â€”"}" +
               (dbg.inConfidence?.let { "  conf %.2f".format(it) } ?: "") +
               (dbg.inMixInMs?.takeIf { it > 0 }?.let { "  mixIn ${makeTimeString(it)}" } ?: ""),
             style = mono,
@@ -532,7 +546,7 @@ fun BottomSheetPlayer(
             Text(
               "mix @ ${makeTimeString(dbg.triggerTimeMs)} (in ${remainingS}s)" +
                 (dbg.incomingStartMs?.let { "  from ${makeTimeString(it)}" } ?: "") +
-                (dbg.tempoRatio?.let { "  ×%.3f".format(it) } ?: ""),
+                (dbg.tempoRatio?.let { "  Ã—%.3f".format(it) } ?: ""),
               style = mono,
               color = Color.White.copy(alpha = 0.85f)
             )
@@ -1025,8 +1039,12 @@ fun BottomSheetPlayer(
     }
   }
 
+  val playerAccentColor = gradientColors.firstOrNull() ?: LocalDynamicAccentColor.current
   val bottomSheetBackgroundColor =
-    if (pureBlack) Color.Black else TuneifyGlassTokens.ForestDark
+    if (pureBlack) Color.Black else dynamicGlassBase(playerAccentColor)
+
+  var showVideoMode by rememberSaveable { mutableStateOf(false) }
+  var showFlowOverlay by remember { mutableStateOf(false) }
 
   val backgroundAlphaProvider = remember(state) { { state.progress.coerceIn(0f, 1f) } }
   val showCanvas by remember(state) { derivedStateOf { backgroundAlphaProvider() > 0.01f } }
@@ -1467,50 +1485,35 @@ fun BottomSheetPlayer(
             }
           }
           PlayerBackgroundStyle.DEFAULT -> {
+            DynamicArtworkBackground(accentColor = playerAccentColor) {}
             if (backgroundThumbnailUrl != null) {
               AsyncImage(
                 model =
                   ImageRequest.Builder(context)
                     .data(backgroundThumbnailUrl)
-                    .size(120, 120)
+                    .size(140, 140)
                     .allowHardware(false)
                     .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier =
                   Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = backgroundAlphaProvider() * 0.35f }
-                    .blur(80.dp)
+                    .graphicsLayer { alpha = backgroundAlphaProvider() * 0.42f }
+                    .blur(75.dp)
               )
             }
             Box(
-              modifier = Modifier.fillMaxSize().drawBehind {
-                val w = size.width
-                val h = size.height
-                val accent = gradientColors.firstOrNull() ?: TuneifyGlassTokens.VoltLime
-                drawCircle(
-                  brush = Brush.radialGradient(
+              modifier = Modifier
+                .fillMaxSize()
+                .background(
+                  Brush.verticalGradient(
                     colors = listOf(
-                      accent.copy(alpha = 0.48f * backgroundAlphaProvider()),
-                      TuneifyGlassTokens.EmeraldGlow.copy(alpha = 0.35f * backgroundAlphaProvider()),
-                      Color.Transparent
-                    ),
-                    center = Offset(w * 0.50f, h * 0.35f),
-                    radius = w * 0.85f
+                      Color(0x66050608),
+                      Color(0x99050608),
+                      Color(0xDE050608)
+                    )
                   )
                 )
-                drawCircle(
-                  brush = Brush.radialGradient(
-                    colors = listOf(
-                      TuneifyGlassTokens.EmeraldGlow.copy(alpha = 0.45f * backgroundAlphaProvider()),
-                      TuneifyGlassTokens.ForestDeep.copy(alpha = 0.30f),
-                      Color.Transparent
-                    ),
-                    center = Offset(w * 0.15f, h * 0.75f),
-                    radius = w * 0.80f
-                  )
-                )
-              }
             )
           }
         }
@@ -2525,7 +2528,7 @@ fun BottomSheetPlayer(
                 InlineLyricsView(
                   mediaMetadata = mediaMetadata,
                   showLyrics = showLyrics,
-                  positionProvider = { effectivePosition }
+                  positionProvider = { effectivePosition },
                 )
               } else {
                 Thumbnail(
@@ -2573,9 +2576,34 @@ fun BottomSheetPlayer(
           modifier =
             Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
               .padding(bottom = bottomPadding)
+              .pointerInput(state) {
+                var dragAccumulated = 0f
+                detectVerticalDragGestures(
+                  onDragStart = { dragAccumulated = 0f },
+                  onVerticalDrag = { change, dragAmount ->
+                    if (dragAmount > 0f || dragAccumulated > 0f) {
+                      change.consume()
+                      dragAccumulated += dragAmount
+                      state.dispatchRawDelta(dragAmount)
+                    }
+                  },
+                  onDragEnd = {
+                    if (dragAccumulated > 110f) {
+                      state.collapseSoft()
+                    } else {
+                      state.performFling(0f, null)
+                    }
+                    dragAccumulated = 0f
+                  },
+                  onDragCancel = {
+                    state.expandSoft()
+                    dragAccumulated = 0f
+                  }
+                )
+              }
               .animateContentSize(),
         ) {
-          // Top bar matching Screen 2: Down chevron, Cast, More options
+          // Top bar: Down chevron, Video, Flow, Cast
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -2597,9 +2625,25 @@ fun BottomSheetPlayer(
             }
 
             Row(
-              horizontalArrangement = Arrangement.spacedBy(4.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
+              GlassPill(
+                text = "Video",
+                selected = showVideoMode,
+                onClick = { showVideoMode = !showVideoMode },
+                accentColor = playerAccentColor,
+                modifier = Modifier.height(34.dp)
+              )
+
+              GlassPill(
+                text = "Flow",
+                selected = showFlowOverlay,
+                onClick = { showFlowOverlay = true },
+                accentColor = playerAccentColor,
+                modifier = Modifier.height(34.dp)
+              )
+
               IconButton(
                 onClick = {
                   // Cast handler
@@ -2609,7 +2653,7 @@ fun BottomSheetPlayer(
                 Icon(
                   painter = painterResource(if (isCasting) R.drawable.cast_connected else R.drawable.cast),
                   contentDescription = "Cast",
-                  tint = if (isCasting) (gradientColors.firstOrNull() ?: TuneifyGlassTokens.VoltLime) else Color.White,
+                  tint = if (isCasting) playerAccentColor else Color.White,
                   modifier = Modifier.size(22.dp)
                 )
               }
@@ -2623,45 +2667,93 @@ fun BottomSheetPlayer(
             val currentSliderPosition by rememberUpdatedState(sliderPosition)
             val sliderPositionProvider = remember { { currentSliderPosition } }
             val isExpandedProvider = remember(state) { { state.isExpanded } }
-            AnimatedContent(
-              targetState = showInlineLyrics,
-              label = "Lyrics",
-              transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }
-            ) { showLyrics ->
-              if (showLyrics) {
-                InlineLyricsView(
-                  mediaMetadata = mediaMetadata,
-                  showLyrics = showLyrics,
-                  positionProvider = { effectivePosition },
-                  modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                      awaitPointerEventScope {
-                        while (true) {
-                          val event = awaitPointerEvent(PointerEventPass.Initial)
-                          val change = event.changes.firstOrNull() ?: continue
-                          val deltaX = change.position.x - change.previousPosition.x
-                          val deltaY = change.position.y - change.previousPosition.y
-                          if (deltaX > 20f && deltaX > kotlin.math.abs(deltaY) * 1.2f) {
-                            change.consume()
-                            showInlineLyrics = false
+
+            if (showVideoMode && mediaMetadata != null) {
+              var videoStreamUrl by remember(mediaMetadata!!.id) { mutableStateOf<String?>(null) }
+              var videoError by remember(mediaMetadata!!.id) { mutableStateOf(false) }
+
+              LaunchedEffect(mediaMetadata!!.id) {
+                videoStreamUrl = null
+                videoError = false
+                withContext(Dispatchers.IO) {
+                  val res = YouTube.player(mediaMetadata!!.id, client = YouTubeClient.ANDROID_VR_NO_AUTH).getOrNull()
+                    ?: YouTube.player(mediaMetadata!!.id, client = YouTubeClient.WEB_REMIX).getOrNull()
+                  val url = res?.streamingData?.formats?.firstOrNull { it.width != null && it.url != null }?.url
+                    ?: res?.streamingData?.adaptiveFormats?.firstOrNull { it.mimeType.startsWith("video/") && it.url != null }?.url
+                  if (url != null) {
+                    videoStreamUrl = url
+                  } else {
+                    videoError = true
+                  }
+                }
+              }
+
+              Box(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(230.dp)
+                  .clip(RoundedCornerShape(22.dp))
+                  .background(dynamicGlassBase(playerAccentColor))
+                  .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center
+              ) {
+                if (videoStreamUrl != null) {
+                  BackgroundVideoView(
+                    videoUrl = videoStreamUrl!!,
+                    isPlaying = effectiveIsPlaying,
+                    modifier = Modifier.fillMaxSize()
+                  )
+                } else if (videoError) {
+                  Text(
+                    text = "Video stream unavailable for this track",
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontSize = 13.sp
+                  )
+                } else {
+                  CircularProgressIndicator(color = playerAccentColor, modifier = Modifier.size(28.dp))
+                }
+              }
+            } else {
+              AnimatedContent(
+                targetState = showInlineLyrics,
+                label = "Lyrics",
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }
+              ) { showLyrics ->
+                if (showLyrics) {
+                  InlineLyricsView(
+                    mediaMetadata = mediaMetadata,
+                    showLyrics = showLyrics,
+                    positionProvider = { effectivePosition },
+                    modifier = Modifier
+                      .fillMaxSize()
+                      .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                          while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull() ?: continue
+                            val deltaX = change.position.x - change.previousPosition.x
+                            val deltaY = change.position.y - change.previousPosition.y
+                            if (deltaX > 20f && deltaX > kotlin.math.abs(deltaY) * 1.2f) {
+                              change.consume()
+                              showInlineLyrics = false
+                            }
                           }
                         }
                       }
-                    }
-                )
-              } else {
-                OrganicArtworkContainer(
-                  thumbnailUrl = mediaMetadata?.thumbnailUrl,
-                  isPlaying = effectiveIsPlaying,
-                  accentColor = gradientColors.firstOrNull() ?: TuneifyGlassTokens.VoltLime,
-                  onSwipeLeft = {
-                    showInlineLyrics = true
-                  },
-                  modifier = Modifier
-                    .size(315.dp)
-                    .nestedScroll(state.preUpPostDownNestedScrollConnection)
-                )
+                  )
+                } else {
+                  OrganicArtworkContainer(
+                    thumbnailUrl = mediaMetadata?.thumbnailUrl,
+                    isPlaying = effectiveIsPlaying,
+                    accentColor = playerAccentColor,
+                    onSwipeLeft = {
+                      showInlineLyrics = true
+                    },
+                    modifier = Modifier
+                      .size(315.dp)
+                      .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                  )
+                }
               }
             }
           }
@@ -2708,6 +2800,209 @@ fun BottomSheetPlayer(
         playerBackground = playerBackground,
         onToggleLyrics = { showInlineLyrics = !showInlineLyrics },
       )
+    }
+
+    if (showFlowOverlay && mediaMetadata != null) {
+      FlowShortsModal(
+        initialSong = mediaMetadata!!,
+        accentColor = playerAccentColor,
+        onDismiss = { showFlowOverlay = false },
+        onPlaySong = { songItem ->
+          playerConnection.playQueue(
+            YouTubeQueue(
+              endpoint = songItem.endpoint ?: WatchEndpoint(videoId = songItem.id),
+              preloadItem = songItem.toMediaMetadata()
+            )
+          )
+        }
+      )
+    }
+  }
+}
+
+@Composable
+private fun FlowShortsModal(
+  initialSong: MediaMetadata,
+  accentColor: Color,
+  onDismiss: () -> Unit,
+  onPlaySong: (SongItem) -> Unit
+) {
+  val playerConnection = LocalPlayerConnection.current
+  val isPlaying by playerConnection?.isPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
+
+  var flowSongs by remember(initialSong.id) {
+    mutableStateOf(
+      listOf(
+        SongItem(
+          id = initialSong.id,
+          title = initialSong.title,
+          artists = initialSong.artists.map { com.music.innertube.models.Artist(it.name, it.id) },
+          album = initialSong.album?.let { com.music.innertube.models.Album(it.title, it.id) },
+          duration = initialSong.duration,
+          thumbnail = initialSong.thumbnailUrl ?: "",
+          endpoint = WatchEndpoint(videoId = initialSong.id)
+        )
+      )
+    )
+  }
+
+  LaunchedEffect(initialSong.id) {
+    withContext(Dispatchers.IO) {
+      val nextResult = YouTube.next(WatchEndpoint(videoId = initialSong.id)).getOrNull()
+      val related = nextResult?.items?.filter { it.id != initialSong.id }.orEmpty()
+      if (related.isNotEmpty()) {
+        flowSongs = (flowSongs + related).distinctBy { it.id }
+      }
+    }
+  }
+
+  val pagerState = rememberPagerState(pageCount = { flowSongs.size })
+
+  LaunchedEffect(pagerState.currentPage) {
+    val target = flowSongs.getOrNull(pagerState.currentPage)
+    if (target != null && target.id != playerConnection?.mediaMetadata?.value?.id) {
+      onPlaySong(target)
+    }
+  }
+
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(Color(0xFF050608))
+  ) {
+    VerticalPager(
+      state = pagerState,
+      modifier = Modifier.fillMaxSize()
+    ) { page ->
+      val song = flowSongs[page]
+      Box(modifier = Modifier.fillMaxSize()) {
+        DynamicArtworkBackground(accentColor = accentColor) {}
+
+        if (song.thumbnail.isNotBlank()) {
+          AsyncImage(
+            model = song.thumbnail,
+            contentDescription = song.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+              .fillMaxSize()
+              .alpha(0.55f)
+              .blur(18.dp)
+          )
+        }
+
+        // Centered crisp Shorts artwork card
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(
+              Brush.verticalGradient(
+                listOf(Color(0x66050608), Color.Transparent, Color(0xCC050608))
+              )
+            ),
+          contentAlignment = Alignment.Center
+        ) {
+          Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 28.dp)
+          ) {
+            AsyncImage(
+              model = song.thumbnail,
+              contentDescription = song.title,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier
+                .size(280.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .border(1.dp, Color(0x30FFFFFF), RoundedCornerShape(26.dp))
+                .clickable { playerConnection?.togglePlayPause() }
+            )
+
+            Spacer(Modifier.height(22.dp))
+
+            Text(
+              text = song.title,
+              color = Color.White,
+              fontSize = 22.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+              textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+              text = song.artists.joinToString(", ") { it.name },
+              color = Color.White.copy(alpha = 0.78f),
+              fontSize = 15.sp,
+              fontWeight = FontWeight.Medium,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(14.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              FilledIconButton(
+                onClick = { playerConnection?.togglePlayPause() },
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = accentColor),
+                modifier = Modifier.size(54.dp)
+              ) {
+                Icon(
+                  painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                  contentDescription = null,
+                  tint = Color(0xFF070A08),
+                  modifier = Modifier.size(26.dp)
+                )
+              }
+            }
+
+            Spacer(Modifier.height(22.dp))
+
+            Text(
+              text = "Swipe up for next track in Flow",
+              color = Color.White.copy(alpha = 0.55f),
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Medium
+            )
+          }
+        }
+      }
+    }
+
+    // Top Flow header + close button
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .statusBarsPadding()
+        .padding(horizontal = 20.dp, vertical = 12.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      GlassPill(
+        text = "Tuneify Flow",
+        selected = true,
+        onClick = {},
+        accentColor = accentColor,
+        modifier = Modifier.height(34.dp)
+      )
+
+      IconButton(
+        onClick = onDismiss,
+        modifier = Modifier
+          .size(40.dp)
+          .clip(CircleShape)
+          .background(Color(0x55000000))
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.close),
+          contentDescription = "Close Flow",
+          tint = Color.White
+        )
+      }
     }
   }
 }
@@ -2961,3 +3256,4 @@ private fun BackgroundVideoView(
     modifier = modifier.alpha(alpha)
   )
 }
+

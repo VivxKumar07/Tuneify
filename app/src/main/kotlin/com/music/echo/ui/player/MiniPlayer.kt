@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import echo.music.iad1tya.ui.component.reportTuneiMiniPlayerBounds
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -253,14 +254,14 @@ fun MiniPlayer(
           else if (pureBlack) androidx.compose.ui.graphics.Color.White
           else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().then(tabBarContentModifier)
+        modifier = Modifier.fillMaxWidth().then(tabBarContentModifier).reportTuneiMiniPlayerBounds()
       )
     }
   } else if (useNewMiniPlayerDesign) {
-    NewMiniPlayer(progressState = progressState, modifier = modifier)
+    NewMiniPlayer(progressState = progressState, modifier = modifier.reportTuneiMiniPlayerBounds())
   } else {
     Box(modifier = modifier.fillMaxWidth()) {
-      LegacyMiniPlayer(progressState = progressState, modifier = Modifier.align(Alignment.Center))
+      LegacyMiniPlayer(progressState = progressState, modifier = Modifier.align(Alignment.Center).reportTuneiMiniPlayerBounds())
     }
   }
 }

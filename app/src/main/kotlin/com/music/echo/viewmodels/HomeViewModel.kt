@@ -39,6 +39,9 @@ import echo.music.iad1tya.utils.SyncUtils
 import echo.music.iad1tya.utils.dataStore
 import echo.music.iad1tya.utils.get
 import echo.music.iad1tya.utils.reportException
+import echo.music.iad1tya.utils.PremiumContentFilter
+import echo.music.iad1tya.utils.filterPremiumHomeContent
+import echo.music.iad1tya.utils.filterPremiumSongs
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -92,6 +95,7 @@ constructor(
       .distinctUntilChanged()
 
   val quickPicks = MutableStateFlow<List<Song>?>(null)
+  val madeForYou = MutableStateFlow<List<SongItem>>(emptyList())
   val dailyDiscover = MutableStateFlow<List<DailyDiscoverItem>?>(null)
   val forgottenFavorites = MutableStateFlow<List<Song>?>(null)
   val keepListening = MutableStateFlow<List<LocalItem>?>(null)
@@ -106,7 +110,7 @@ constructor(
   val aiRecommendedPlaylist =
     database
       .playlistsByNameAsc()
-      .map { playlists -> playlists.find { it.playlist.name == "From your taste by Echo Music" } }
+      .map { playlists -> playlists.find { it.playlist.name == "From your taste by Tuneify" } }
       .flatMapLatest { playlist ->
         if (playlist != null && playlist.songCount > 0) {
           database.playlistSongs(playlist.playlist.id).map { playlistSongs ->
@@ -293,13 +297,13 @@ constructor(
                     .filter { item ->
                       if (hideVideoSongs && item.isVideoSong) return@filter false
                       if (item.explicit) return@filter false
-                      true
+                      !PremiumContentFilter.isBlocked(item)
                     }
                     .shuffled()
 
                 val recommendation = recommendations.firstOrNull { rec -> rec.id != seed.id }
 
-                if (recommendation != null) {
+                if (recommendation != null && !PremiumContentFilter.isBlocked(seed)) {
                   items.add(
                     DailyDiscoverItem(
                       seed = seed,
@@ -349,12 +353,13 @@ constructor(
           (relatedSongs + forgotten + ytSimilarSongs).distinctBy { it.id }.shuffled().take(20)
 
         quickPicks.value =
-          combined
+          combined.filterPremiumSongs()
             .ifEmpty { relatedSongs.shuffled().take(20) }
             .ifEmpty {
               database
                 .songs(echo.music.iad1tya.constants.SongSortType.CREATE_DATE, true)
                 .first()
+                .filter { !PremiumContentFilter.isBlocked(it) }
                 .shuffled()
                 .take(20)
             }
@@ -450,7 +455,7 @@ constructor(
         .map { playlist ->
           launch(Dispatchers.IO) {
             YouTube.playlist(playlist.id).onSuccess { page ->
-              val songs = page.songs.take(10)
+              val songs = page.songs.filter { s -> !PremiumContentFilter.isBlocked(s) }.take(10)
               if (songs.isNotEmpty()) {
 
                 val songCountText = page.playlist.songCountText ?: playlist.songCountText
@@ -472,7 +477,7 @@ constructor(
     getQuickPicks()
 
     forgottenFavorites.value =
-      database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).shuffled().take(20)
+      database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).filterPremiumSongs().shuffled().take(20)
 
     val fromTimeStamp = System.currentTimeMillis() - 86400000L * 7 * 2
     val keepListeningSongs =
@@ -480,20 +485,21 @@ constructor(
         .mostPlayedSongs(fromTimeStamp, limit = 15, offset = 5)
         .first()
         .filterVideoSongs(hideVideoSongs)
+        .filter { !PremiumContentFilter.isBlocked(it) }
         .shuffled()
         .take(10)
     val keepListeningAlbums =
       database
         .mostPlayedAlbums(fromTimeStamp, limit = 8, offset = 2)
         .first()
-        .filter { it.album.thumbnailUrl != null }
+        .filter { it.album.thumbnailUrl != null && !PremiumContentFilter.isBlockedSong(it.album.title, it.artists.map { a -> a.name }) }
         .shuffled()
         .take(5)
     val keepListeningArtists =
       database
         .mostPlayedArtists(fromTimeStamp)
         .first()
-        .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }
+        .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null && !PremiumContentFilter.isBlockedSong(it.artist.name) }
         .shuffled()
         .take(5)
     keepListening.value =
@@ -504,6 +510,25 @@ constructor(
           forgottenFavorites.value.orEmpty() +
           keepListening.value.orEmpty())
         .filter { it is Song || it is Album }
+  }
+
+  private suspend fun loadMadeForYou() {
+    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+    val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
+    val recentSong = database.events().first().firstOrNull()?.song
+      ?: database.mostPlayedSongs(System.currentTimeMillis() - 86400000L * 30, limit = 1).first().firstOrNull()
+      ?: return
+    val endpoint = YouTube.next(WatchEndpoint(videoId = recentSong.id)).getOrNull()?.relatedEndpoint ?: return
+    val page = YouTube.related(endpoint).getOrNull() ?: return
+    val items = (page.songs + page.albums + page.playlists.flatMap { emptyList<YTItem>() })
+      .filterIsInstance<SongItem>()
+      .filterExplicit(hideExplicit)
+      .filterVideoSongs(hideVideoSongs)
+      .filter { !PremiumContentFilter.isBlocked(it) }
+      .filter { it.id != recentSong.id && !it.thumbnail.isNullOrBlank() }
+      .distinctBy { it.id }
+      .take(12)
+    madeForYou.value = items
   }
 
   private suspend fun loadSimilarRecommendations() {
@@ -552,6 +577,7 @@ constructor(
                     .distinctBy { item -> item.id }
                     .filterExplicit(hideExplicit)
                     .filterVideoSongs(hideVideoSongs)
+                    .filter { !PremiumContentFilter.isBlocked(it) }
                     .shuffled()
                     .take(12)
                     .ifEmpty {
@@ -584,6 +610,7 @@ constructor(
                     .distinctBy { it.id }
                     .filterExplicit(hideExplicit)
                     .filterVideoSongs(hideVideoSongs)
+                    .filter { !PremiumContentFilter.isBlocked(it) }
                     .shuffled()
                     .ifEmpty {
                       return@async null
@@ -596,7 +623,7 @@ constructor(
         database
           .mostPlayedAlbums(fromTimeStamp, limit = 10)
           .first()
-          .filter { it.album.thumbnailUrl != null }
+          .filter { it.album.thumbnailUrl != null && !PremiumContentFilter.isBlockedSong(it.album.title, it.artists.map { a -> a.name }) }
           .shuffled()
           .take(2)
           .map { album ->
@@ -615,6 +642,7 @@ constructor(
                     .distinctBy { it.id }
                     .filterExplicit(hideExplicit)
                     .filterVideoSongs(hideVideoSongs)
+                    .filter { !PremiumContentFilter.isBlocked(it) }
                     .shuffled()
                     .take(10)
                     .ifEmpty {
@@ -638,6 +666,7 @@ constructor(
       launch(Dispatchers.IO) { getDailyDiscover() }
       launch(Dispatchers.IO) { getCommunityPlaylists() }
       launch(Dispatchers.IO) { loadSimilarRecommendations() }
+      launch(Dispatchers.IO) { loadMadeForYou() }
       launch(Dispatchers.IO) {
         YouTube.home()
           .onSuccess { page ->
@@ -650,6 +679,7 @@ constructor(
                         .filterExplicit(hideExplicit)
                         .filterVideoSongs(hideVideoSongs)
                         .filterYoutubeShorts(hideYoutubeShorts)
+                        .filter { !PremiumContentFilter.isBlocked(it) }
                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                   }
               )
@@ -660,7 +690,7 @@ constructor(
         YouTube.explore()
           .onSuccess { page ->
             explorePage.value =
-              page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit))
+              page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit).filterPremiumHomeContent())
           }
           .onFailure { reportException(it) }
       }

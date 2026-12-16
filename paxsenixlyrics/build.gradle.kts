@@ -1,35 +1,35 @@
 plugins {
-  id("com.android.library")
+  id("org.jetbrains.kotlin.multiplatform")
   alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-  namespace = "com.music.paxsenix"
-  compileSdk = 37
+kotlin {
+  jvmToolchain(21)
+  jvm()
 
-  defaultConfig { minSdk = 26 }
-
-  compileOptions {
-    isCoreLibraryDesugaringEnabled = true
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+  sourceSets {
+    commonMain {
+      kotlin.srcDir("src/main/kotlin")
+      dependencies {
+        implementation(libs.ktor.client.core)
+        implementation(libs.ktor.client.cio)
+        implementation(libs.ktor.client.content.negotiation)
+        implementation(libs.ktor.serialization.json)
+        implementation(libs.ktor.client.encoding)
+        implementation(project(":betterlyrics"))
+        implementation(project(":metadata"))
+      }
+    }
+    jvmMain {
+      dependencies {
+        implementation(libs.ktor.client.okhttp)
+      }
+    }
+    jvmTest {
+      kotlin.srcDir("src/test/kotlin")
+      dependencies {
+        implementation(libs.junit)
+      }
+    }
   }
-}
-
-kotlin { jvmToolchain(21) }
-
-dependencies {
-  implementation(libs.ktor.client.core)
-  implementation(libs.ktor.client.okhttp)
-  implementation(libs.ktor.client.cio)
-  implementation(libs.ktor.client.content.negotiation)
-  implementation(libs.ktor.serialization.json)
-  implementation(libs.ktor.client.encoding)
-  implementation(libs.timber)
-  testImplementation(libs.junit)
-
-  implementation(project(":betterlyrics"))
-  implementation(project(":metadata"))
-
-  coreLibraryDesugaring(libs.desugaring)
 }

@@ -1,28 +1,21 @@
 plugins {
-  id("com.android.library")
+  id("org.jetbrains.kotlin.multiplatform")
   alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-  namespace = "com.music.simpmusic"
-  compileSdk = 37
+kotlin {
+  jvmToolchain(21)
+  jvm()
 
-  defaultConfig { minSdk = 26 }
-
-  compileOptions {
-    isCoreLibraryDesugaringEnabled = true
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+  sourceSets {
+    commonMain {
+      kotlin.srcDir("src/main/kotlin")
+      dependencies {
+        implementation(libs.ktor.client.core)
+        implementation(libs.ktor.client.cio)
+        implementation(libs.ktor.client.content.negotiation)
+        implementation(libs.ktor.serialization.json)
+      }
+    }
   }
-}
-
-kotlin { jvmToolchain(21) }
-
-dependencies {
-  implementation(libs.ktor.client.core)
-  implementation(libs.ktor.client.cio)
-  implementation(libs.ktor.client.content.negotiation)
-  implementation(libs.ktor.serialization.json)
-
-  coreLibraryDesugaring(libs.desugaring)
 }

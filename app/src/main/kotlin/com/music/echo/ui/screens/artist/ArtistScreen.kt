@@ -98,6 +98,7 @@ import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
 import echo.music.iad1tya.artistvideo.ArtistVideo
 import echo.music.iad1tya.canvas.AppleMusicArtistBackgroundProvider
 import echo.music.iad1tya.constants.AppBarHeight
@@ -204,6 +205,7 @@ fun ArtistScreen(
 
   LaunchedEffect(libraryArtist) { showLocal = libraryArtist?.artist?.isLocal == true }
 
+  DynamicArtworkBackground {
   Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
       state = lazyListState,
@@ -1131,4 +1133,5 @@ fun ArtistScreen(
         TopAppBarDefaults.topAppBarColors()
       }
   )
+  }
 }

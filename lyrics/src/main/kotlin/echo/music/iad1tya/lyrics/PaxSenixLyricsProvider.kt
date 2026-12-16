@@ -16,7 +16,7 @@ object PaxSenixLyricsProvider : LyricsProvider {
 
     val enabled = context.dataStore[EnablePaxsenixKey] ?: true
     if (enabled) {
-      Paxsenix.init(context)
+      Paxsenix.init()
     }
     return enabled
   }

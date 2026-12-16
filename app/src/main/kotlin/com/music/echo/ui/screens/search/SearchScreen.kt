@@ -77,6 +77,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.utils.YouTubeUrlParser
 import echo.music.iad1tya.LocalDatabase
@@ -124,6 +125,21 @@ fun SearchScreen(navController: NavController, pureBlack: Boolean) {
 
   var selectedTabIndex by rememberSaveable { mutableStateOf(0) }
   var searchActive by rememberSaveable { mutableStateOf(false) }
+
+  val currentBackStackEntry by navController.currentBackStackEntryAsState()
+  val focusSearchRequested by currentBackStackEntry?.savedStateHandle
+    ?.getStateFlow("focusSearch", false)
+    ?.collectAsState() ?: remember { mutableStateOf(false) }
+
+  LaunchedEffect(focusSearchRequested) {
+    if (focusSearchRequested) {
+      searchActive = true
+      kotlinx.coroutines.delay(80)
+      focusRequester.requestFocus()
+      keyboardController?.show()
+      currentBackStackEntry?.savedStateHandle?.set("focusSearch", false)
+    }
+  }
 
   val searchBarHorizontalPadding by
     animateDpAsState(

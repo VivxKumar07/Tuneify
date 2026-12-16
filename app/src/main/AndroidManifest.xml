@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -434,6 +435,23 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/echo_modern_widget_info" />
+        </receiver>
+
+        <!-- Tunei Companion Widget (4x2) -->
+        <receiver
+            android:name=".widget.TuneiWidgetReceiver"
+            android:exported="true"
+            android:label="Tunei Companion">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="echo.music.iad1tya.widget.PLAY_PAUSE" />
+                <action android:name="echo.music.iad1tya.widget.NEXT" />
+                <action android:name="echo.music.iad1tya.widget.PREVIOUS" />
+                <action android:name="echo.music.iad1tya.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tunei_widget_info" />
         </receiver>
 
         <!-- Echo Compact Glow Widget (2x2) -->

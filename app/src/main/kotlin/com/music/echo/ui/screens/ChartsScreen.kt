@@ -255,7 +255,7 @@ fun ChartsScreen(
                 modifier = Modifier
                   .fillMaxWidth()
                   .clip(RoundedCornerShape(16.dp))
-                  .background(if (isCurrent) Color(0x35C6F53D) else Color(0x2214261B))
+                  .background(if (isCurrent) Color(0x35DC143C) else Color(0x2214261B))
                   .combinedClickable(
                     onClick = {
                       if (isCurrent) {

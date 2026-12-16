@@ -122,29 +122,26 @@ fun TuneifyHeaderRow(
         )
       }
 
-      // Profile Avatar Button
-      Box(
-        modifier = Modifier
-          .size(40.dp)
-          .clip(CircleShape)
-          .border(1.5.dp, TuneifyGlassTokens.GlassBorder, CircleShape)
-          .background(Color(0xFF14261C))
-          .clickable(onClick = onProfileClick),
-        contentAlignment = Alignment.Center
+      // Profile Avatar Button (frosted glass matching Notification and Settings buttons)
+      GlassButton(
+        onClick = onProfileClick,
+        size = 40.dp
       ) {
         if (!accountImageUrl.isNullOrBlank()) {
           AsyncImage(
             model = accountImageUrl,
             contentDescription = "Profile",
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+              .fillMaxSize()
+              .clip(CircleShape)
           )
         } else {
           Icon(
             painter = painterResource(R.drawable.account),
             contentDescription = "Profile",
-            tint = TuneifyGlassTokens.SageLight,
-            modifier = Modifier.size(22.dp)
+            tint = TuneifyGlassTokens.TextPrimary,
+            modifier = Modifier.size(20.dp)
           )
         }
       }
@@ -215,7 +212,7 @@ fun HeroSpotlightCarousel(
   onPlayClick: (SpotlightItem) -> Unit,
   onClick: (SpotlightItem) -> Unit,
   modifier: Modifier = Modifier,
-  accentColor: Color = TuneifyGlassTokens.VoltLime
+  accentColor: Color = LocalDynamicAccentColor.current
 ) {
   if (spotlights.isEmpty()) return
 
@@ -277,14 +274,14 @@ fun HeroSpotlightCarousel(
         spotColor = Color(0x75000000)
       )
       .clip(shape)
-      .background(Color(0xFF06140A), shape)
+      .background(dynamicGlassBase(accentColor), shape)
       .border(
-        width = 1.25.dp,
+        width = 1.dp,
         brush = Brush.linearGradient(
           listOf(
-            Color(0x70FFFFFF),
-            Color(0x20FFFFFF),
-            accentColor.copy(alpha = 0.45f)
+            Color(0x45FFFFFF),
+            Color(0x18FFFFFF),
+            accentColor.copy(alpha = 0.40f)
           )
         ),
         shape = shape
@@ -728,7 +725,7 @@ fun MadeForYouCard(
       .border(
         width = 1.25.dp,
         brush = Brush.linearGradient(
-          listOf(Color(0x70FFFFFF), Color(0x18FFFFFF), Color(0x40C6F53D))
+          listOf(Color(0x70FFFFFF), Color(0x18FFFFFF), Color(0x40DC143C))
         ),
         shape = shape
       )
@@ -924,7 +921,7 @@ fun TuneifySongColumnGridCarousel(
   songs: List<SongItem>,
   onSongClick: (SongItem) -> Unit,
   modifier: Modifier = Modifier,
-  accentColor: Color = TuneifyGlassTokens.VoltLime
+  accentColor: Color = LocalDynamicAccentColor.current
 ) {
   if (songs.isEmpty()) return
   val columns = remember(songs) { songs.chunked(4) }
@@ -953,10 +950,13 @@ fun TuneifySongColumnGridCarousel(
               .fillMaxWidth()
               .graphicsLayer { scaleX = scale; scaleY = scale }
               .clip(RoundedCornerShape(14.dp))
-              .background(if (isPressed) Color(0x3514261B) else Color(0x18102015))
+              .background(
+                if (isPressed) dynamicGlassSurface(accentColor, alpha = 0.34f)
+                else dynamicGlassSurface(accentColor, alpha = 0.16f)
+              )
               .border(
                 0.75.dp,
-                if (isPressed) accentColor.copy(alpha = 0.4f) else Color(0x15FFFFFF),
+                if (isPressed) accentColor.copy(alpha = 0.45f) else Color(0x18FFFFFF),
                 RoundedCornerShape(14.dp)
               )
               .clickable(
@@ -991,7 +991,7 @@ fun TuneifySongColumnGridCarousel(
               )
               Spacer(Modifier.height(3.dp))
               val artistName = song.artists.joinToString(", ") { it.name }
-              val subtext = song.album?.name?.let { "$artistName • $it" } ?: artistName
+              val subtext = song.album?.name?.let { "$artistName â€¢ $it" } ?: artistName
               Text(
                 text = subtext,
                 color = TuneifyGlassTokens.TextSecondary,
@@ -1058,8 +1058,8 @@ fun TuneifySpeedDialRow(
           .graphicsLayer { scaleX = scale; scaleY = scale }
           .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x60000000))
           .clip(RoundedCornerShape(14.dp))
-          .background(Color(0xFF07140B))
-          .border(0.75.dp, Color(0x25FFFFFF), RoundedCornerShape(14.dp))
+          .background(dynamicGlassBase(LocalDynamicAccentColor.current))
+          .border(0.75.dp, Color(0x20FFFFFF), RoundedCornerShape(14.dp))
           .clickable(interactionSource = interaction, indication = null, onClick = { onSongClick(song) }),
         contentAlignment = Alignment.BottomStart
       ) {
@@ -1105,7 +1105,7 @@ fun TuneifySquareAlbumCarousel(
   items: List<YTItem>,
   onItemClick: (YTItem) -> Unit,
   modifier: Modifier = Modifier,
-  accentColor: Color = TuneifyGlassTokens.VoltLime
+  accentColor: Color = LocalDynamicAccentColor.current
 ) {
   if (items.isEmpty()) return
 
@@ -1134,8 +1134,8 @@ fun TuneifySquareAlbumCarousel(
             .size(152.dp)
             .shadow(10.dp, RoundedCornerShape(16.dp), ambientColor = Color(0x60000000))
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF07140B))
-            .border(0.75.dp, Color(0x25FFFFFF), RoundedCornerShape(16.dp)),
+            .background(dynamicGlassBase(accentColor))
+            .border(0.75.dp, Color(0x20FFFFFF), RoundedCornerShape(16.dp)),
           contentAlignment = Alignment.BottomEnd
         ) {
           AsyncImage(
@@ -1152,8 +1152,8 @@ fun TuneifySquareAlbumCarousel(
               .size(36.dp)
               .shadow(6.dp, CircleShape, ambientColor = Color.Black)
               .clip(CircleShape)
-              .background(Color(0xD908180E))
-              .border(0.75.dp, accentColor.copy(alpha = 0.6f), CircleShape),
+              .background(dynamicGlassBase(accentColor).copy(alpha = 0.85f))
+              .border(0.75.dp, accentColor.copy(alpha = 0.55f), CircleShape),
             contentAlignment = Alignment.Center
           ) {
             Icon(
@@ -1231,8 +1231,8 @@ fun TuneifyCommunityCollageRow(
             .size(150.dp)
             .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = Color(0x60000000))
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF07140B))
-            .border(0.75.dp, Color(0x25FFFFFF), RoundedCornerShape(16.dp))
+            .background(dynamicGlassBase(LocalDynamicAccentColor.current))
+            .border(0.75.dp, Color(0x20FFFFFF), RoundedCornerShape(16.dp))
         ) {
           AsyncImage(
             model = playlist.thumbnail,
@@ -1255,7 +1255,7 @@ fun TuneifyCommunityCollageRow(
 
         Spacer(Modifier.height(2.dp))
 
-        val info = playlist.author?.name?.let { "$it • Community" } ?: "Community Mix"
+        val info = playlist.author?.name?.let { "$it â€¢ Community" } ?: "Community Mix"
         Text(
           text = info,
           color = TuneifyGlassTokens.TextSecondary,
@@ -1283,7 +1283,7 @@ fun TuneifyFeaturedPlaylistCard(
   onCardClick: () -> Unit,
   onSongClick: (SongItem) -> Unit,
   modifier: Modifier = Modifier,
-  accentColor: Color = TuneifyGlassTokens.VoltLime
+  accentColor: Color = LocalDynamicAccentColor.current
 ) {
   val cardShape = RoundedCornerShape(22.dp)
 
@@ -1293,13 +1293,13 @@ fun TuneifyFeaturedPlaylistCard(
       .padding(horizontal = 20.dp, vertical = 6.dp)
       .shadow(12.dp, cardShape, ambientColor = Color(0x80000000))
       .clip(cardShape)
-      .background(Color(0x3514261B))
+      .background(dynamicGlassSurface(accentColor, alpha = 0.24f))
       .border(
         width = 1.dp,
         brush = Brush.linearGradient(
           listOf(
-            Color(0x50FFFFFF),
-            Color(0x15FFFFFF),
+            Color(0x40FFFFFF),
+            Color(0x14FFFFFF),
             accentColor.copy(alpha = 0.35f)
           )
         ),
@@ -1423,7 +1423,7 @@ fun TuneifyPromoBannerCard(
   artworkUrl: String?,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  accentColor: Color = TuneifyGlassTokens.VoltLime
+  accentColor: Color = LocalDynamicAccentColor.current
 ) {
   val shape = RoundedCornerShape(20.dp)
 
@@ -1434,8 +1434,8 @@ fun TuneifyPromoBannerCard(
       .padding(horizontal = 20.dp, vertical = 4.dp)
       .shadow(10.dp, shape, ambientColor = Color(0x60000000))
       .clip(shape)
-      .background(Color(0x3514261B))
-      .border(0.75.dp, Color(0x25FFFFFF), shape)
+      .background(dynamicGlassSurface(accentColor, alpha = 0.24f))
+      .border(0.75.dp, Color(0x22FFFFFF), shape)
       .clickable(onClick = onClick)
   ) {
     Row(
@@ -1485,6 +1485,212 @@ fun TuneifyPromoBannerCard(
             .weight(0.9f)
             .fillMaxSize()
             .clip(RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp))
+        )
+      }
+    }
+  }
+}
+
+/**
+ * Clean glass shimmer placeholder shown on cold start while initial home data is loading.
+ */
+@Composable
+fun TuneifyHomeLoadingShimmer(
+  modifier: Modifier = Modifier,
+  accentColor: Color = LocalDynamicAccentColor.current
+) {
+  val infiniteTransition = rememberInfiniteTransition(label = "homeShimmer")
+  val shimmerAlpha by infiniteTransition.animateFloat(
+    initialValue = 0.14f,
+    targetValue = 0.28f,
+    animationSpec = infiniteRepeatable(
+      animation = tween(950, easing = FastOutSlowInEasing),
+      repeatMode = RepeatMode.Reverse
+    ),
+    label = "homeShimmerAlpha"
+  )
+  val shimmerColor = dynamicGlassSurface(accentColor, alpha = shimmerAlpha, tintWeight = 0.18f)
+
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 20.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
+  ) {
+    // Hero Spotlight shimmer
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(210.dp)
+        .clip(RoundedCornerShape(28.dp))
+        .background(shimmerColor)
+        .border(0.75.dp, Color(0x18FFFFFF), RoundedCornerShape(28.dp))
+    )
+
+    // 4-track column shimmer
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      repeat(4) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(shimmerColor)
+            .border(0.75.dp, Color(0x14FFFFFF), RoundedCornerShape(14.dp))
+        )
+      }
+    }
+  }
+}
+
+/**
+ * Celebratory rectangular frosted glass banner for Tuneify's 2026 Wrap-Up.
+ */
+@Composable
+fun TuneifyWrappedBannerCard(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  accentColor: Color = LocalDynamicAccentColor.current
+) {
+  val shape = RoundedCornerShape(22.dp)
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (isPressed) 0.98f else 1f,
+    animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f),
+    label = "wrappedBannerScale"
+  )
+
+  Box(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 20.dp)
+      .graphicsLayer { scaleX = scale; scaleY = scale }
+      .shadow(12.dp, shape, ambientColor = accentColor.copy(alpha = 0.35f), spotColor = accentColor.copy(alpha = 0.35f))
+      .clip(shape)
+      .background(
+        Brush.horizontalGradient(
+          colors = listOf(
+            dynamicGlassSurface(accentColor, alpha = 0.36f, tintWeight = 0.40f),
+            dynamicGlassSurface(Color(0xFF9C4DCC), alpha = 0.28f, tintWeight = 0.35f),
+            dynamicGlassSurface(accentColor, alpha = 0.24f, tintWeight = 0.25f)
+          )
+        )
+      )
+      .border(
+        1.dp,
+        Brush.linearGradient(
+          colors = listOf(
+            accentColor.copy(alpha = 0.70f),
+            Color(0x50FFFFFF),
+            accentColor.copy(alpha = 0.45f)
+          )
+        ),
+        shape
+      )
+      .clickable(
+        interactionSource = interactionSource,
+        indication = null,
+        onClick = onClick
+      )
+      .padding(horizontal = 16.dp, vertical = 14.dp)
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+      // 2026 Tunei balloon mascot (from desktop wrap-up)
+      Box(
+        modifier = Modifier
+          .size(64.dp)
+          .clip(RoundedCornerShape(18.dp))
+          .background(
+            Brush.linearGradient(
+              colors = listOf(
+                accentColor.copy(alpha = 0.28f),
+                Color(0xFF1A1028).copy(alpha = 0.55f)
+              )
+            )
+          )
+          .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(18.dp)),
+        contentAlignment = Alignment.Center
+      ) {
+        androidx.compose.foundation.Image(
+          painter = painterResource(R.drawable.tunei_wrap2026_0),
+          contentDescription = "Tunei 2026",
+          modifier = Modifier.size(56.dp),
+          contentScale = ContentScale.Fit
+        )
+      }
+
+      // Text Content
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+          Box(
+            modifier = Modifier
+              .clip(RoundedCornerShape(6.dp))
+              .background(accentColor.copy(alpha = 0.22f))
+              .border(0.75.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+              .padding(horizontal = 6.dp, vertical = 2.dp)
+          ) {
+            Text(
+              text = "2026 WRAP-UP",
+              color = accentColor,
+              fontSize = 10.sp,
+              fontWeight = FontWeight.ExtraBold,
+              letterSpacing = 0.8.sp
+            )
+          }
+          Text(
+            text = "SPECIAL",
+            color = TuneifyGlassTokens.TextSecondary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp
+          )
+        }
+
+        Text(
+          text = "Your Year in Music",
+          color = Color.White,
+          fontSize = 17.sp,
+          fontWeight = FontWeight.ExtraBold,
+          letterSpacing = (-0.3).sp,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+
+        Text(
+          text = "Tap to explore your top tracks & vibes",
+          color = TuneifyGlassTokens.TextSecondary,
+          fontSize = 12.sp,
+          fontWeight = FontWeight.Medium,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+
+      // Action Arrow Button
+      Box(
+        modifier = Modifier
+          .size(36.dp)
+          .clip(CircleShape)
+          .background(Color(0x28FFFFFF))
+          .border(0.75.dp, Color(0x45FFFFFF), CircleShape),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.chevron_right_px),
+          contentDescription = "Open 2026 Wrap-Up",
+          tint = accentColor,
+          modifier = Modifier.size(18.dp)
         )
       }
     }

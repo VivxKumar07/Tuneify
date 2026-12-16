@@ -672,6 +672,12 @@ suspend fun checkForUpdate(
     ) -> Unit,
   onError: () -> Unit,
 ) {
+  if (BuildConfig.DEBUG) {
+    withContext(Dispatchers.Main) {
+      onSuccess(BuildConfig.VERSION_NAME, false, emptyList(), "", "", null, null, null)
+    }
+    return
+  }
   withContext(Dispatchers.IO) {
     try {
       val url = URL("https://api.github.com/repos/VivxKumar07/Tuneify/releases/latest")
@@ -785,7 +791,7 @@ data class WhatsNewInfo(
 )
 
 /**
- * URLConnection defaults both connect and read timeouts to 0 (infinite) — opening a stream without
+ * URLConnection defaults both connect and read timeouts to 0 (infinite) â€” opening a stream without
  * setting them can hang this Dispatchers.IO call indefinitely on a stalled request.
  */
 private fun openTimedStream(url: String): java.io.InputStream =
@@ -797,7 +803,7 @@ private fun openTimedStream(url: String): java.io.InputStream =
     .getInputStream()
 
 /**
- * Looks up the release whose tag matches [currentVersion] (not necessarily the latest — the user
+ * Looks up the release whose tag matches [currentVersion] (not necessarily the latest â€” the user
  * may be a version or two behind "latest" right after installing an update) and returns its
  * changelog, mirroring the parsing [checkForUpdate] does for the newest release.
  */

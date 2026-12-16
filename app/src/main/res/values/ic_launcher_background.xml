@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand near-black: the lime Tuneify mark reads at any launcher size. -->
-    <color name="ic_launcher_background">#07120C</color>
+    <!-- Brand near-black: the Crimson Red Tuneify mark reads at any launcher size. -->
+    <color name="ic_launcher_background">#120609</color>
 </resources>

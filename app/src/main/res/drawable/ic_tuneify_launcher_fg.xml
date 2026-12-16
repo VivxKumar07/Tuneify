@@ -11,35 +11,35 @@
 
     <!-- Bar 1 (Left): Short -->
     <path
-        android:strokeColor="#FFC6F53D"
+        android:strokeColor="#FFDC143C"
         android:strokeWidth="6.5"
         android:strokeLineCap="round"
         android:pathData="M 32,46 L 32,62" />
 
     <!-- Bar 2: Medium -->
     <path
-        android:strokeColor="#FFC6F53D"
+        android:strokeColor="#FFDC143C"
         android:strokeWidth="6.5"
         android:strokeLineCap="round"
         android:pathData="M 43,37 L 43,71" />
 
     <!-- Bar 3 (Center): Tallest Peak -->
     <path
-        android:strokeColor="#FFC6F53D"
+        android:strokeColor="#FFDC143C"
         android:strokeWidth="6.5"
         android:strokeLineCap="round"
         android:pathData="M 54,28 L 54,80" />
 
     <!-- Bar 4: Medium -->
     <path
-        android:strokeColor="#FFC6F53D"
+        android:strokeColor="#FFDC143C"
         android:strokeWidth="6.5"
         android:strokeLineCap="round"
         android:pathData="M 65,37 L 65,71" />
 
     <!-- Bar 5 (Right): Short -->
     <path
-        android:strokeColor="#FFC6F53D"
+        android:strokeColor="#FFDC143C"
         android:strokeWidth="6.5"
         android:strokeLineCap="round"
         android:pathData="M 76,46 L 76,62" />

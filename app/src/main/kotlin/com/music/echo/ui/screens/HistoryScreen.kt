@@ -60,6 +60,7 @@ import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
 import echo.music.iad1tya.constants.HistorySource
 import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.extensions.metadata
@@ -199,6 +200,7 @@ fun HistoryScreen(
 
   val lazyListState = rememberLazyListState()
 
+  DynamicArtworkBackground {
   Box(Modifier.fillMaxSize()) {
     LazyColumn(
       state = lazyListState,
@@ -410,7 +412,7 @@ fun HistoryScreen(
   TopAppBar(
     colors =
       TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = androidx.compose.ui.graphics.Color.Transparent
       ),
     title = {
       if (inSelectMode) {
@@ -508,4 +510,5 @@ fun HistoryScreen(
       }
     }
   )
+  }
 }

@@ -157,6 +157,8 @@ import echo.music.iad1tya.ui.component.glass.HeroArtistCard
 import echo.music.iad1tya.ui.component.glass.HeroSpotlightCarousel
 import echo.music.iad1tya.ui.component.glass.SpotlightItem
 import echo.music.iad1tya.ui.component.glass.TuneifyDetailedSongCard
+import echo.music.iad1tya.ui.component.glass.TuneifyHomeLoadingShimmer
+import echo.music.iad1tya.ui.component.glass.TuneifyWrappedBannerCard
 import echo.music.iad1tya.ui.component.glass.MadeForYouCard
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
 import echo.music.iad1tya.ui.component.glass.TuneifyGreeting
@@ -1011,6 +1013,7 @@ fun HomeScreen(
       if (keepListening?.isNotEmpty() == true) list.add(HomeSection.KeepListening)
       if (accountPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
       if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.ForgottenFavorites)
+      if (quickPicks?.isNotEmpty() == true) list.add(HomeSection.QuickPicks)
 
       similarRecommendations?.indices?.forEach { i ->
         list.add(HomeSection.SimilarRecommendation(i))
@@ -1073,7 +1076,7 @@ fun HomeScreen(
           ?: emptyList()
       }
 
-      val songsForCarousel = remember(quickPicks, homeSongs) {
+      val songsForCarousel = remember(quickPicks, homeSongs, recentDisplaySongs) {
         val list = mutableListOf<SongItem>()
         if (!quickPicks.isNullOrEmpty()) {
           list.addAll(
@@ -1093,6 +1096,23 @@ fun HomeScreen(
           )
         }
         list.addAll(homeSongs)
+        if (list.size < 8 && recentDisplaySongs.isNotEmpty()) {
+          recentDisplaySongs
+            .filter { !it.artworkUrl.isNullOrBlank() }
+            .forEach { recent ->
+              list.add(
+                SongItem(
+                  id = recent.id,
+                  title = recent.title,
+                  artists = listOf(com.music.innertube.models.Artist(name = recent.artist ?: "", id = recent.song?.artists?.firstOrNull()?.id)),
+                  album = null,
+                  duration = null,
+                  thumbnail = recent.artworkUrl!!,
+                  endpoint = WatchEndpoint(videoId = recent.id)
+                )
+              )
+            }
+        }
         list.distinctBy { it.id }.take(16)
       }
 
@@ -1106,25 +1126,8 @@ fun HomeScreen(
         list.distinctBy { it.id }.take(8)
       }
 
-      val madeForYouAlbums = remember(explorePage) {
-        explorePage?.newReleaseAlbums?.filter { it.thumbnail.isNotBlank() }?.take(6).orEmpty()
-      }
-      val madeForYouFallbackSongs = remember(homeSongs, quickPicks) {
-        val list = homeSongs.ifEmpty {
-          quickPicks.orEmpty().filter { !it.thumbnailUrl.isNullOrBlank() }.map { pick ->
-            SongItem(
-              id = pick.id,
-              title = pick.title,
-              artists = pick.artists.map { com.music.innertube.models.Artist(name = it.name, id = it.id) },
-              album = null,
-              duration = null,
-              thumbnail = pick.thumbnailUrl!!,
-              endpoint = WatchEndpoint(videoId = pick.id)
-            )
-          }
-        }
-        list.filter { !it.thumbnail.isNullOrBlank() }.take(6)
-      }
+      val madeForYouItems = viewModel.madeForYou.collectAsState().value
+      val defaultBannerArt = "https://www.igrandtheftauto.com/gta6/images/justice-flower-in-a-hurricane.jpg" 
 
       LazyColumn(
         state = lazylistState,
@@ -1155,11 +1158,15 @@ fun HomeScreen(
             greeting = timeGreeting,
             userName = resolvedUserName
           )
+          TuneifyWrappedBannerCard(
+            onClick = { navController.navigate("wrapped_2026") },
+            modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
+          )
         }
 
         // 3. Hero Section: Interactive Spotlight Carousel dynamically driven by real user/Echo Music data
         item(key = "tuneify_hero_card") {
-          val heroSpotlights = remember(recentDisplaySongs, quickPicks, homeSongs, explorePage) {
+          val heroSpotlights = remember(recentDisplaySongs, quickPicks, homeSongs, explorePage, homePage, keepListening) {
             val list = mutableListOf<SpotlightItem>()
 
             // 1. Prioritize user's actual recently listened tracks with real artwork
@@ -1218,26 +1225,74 @@ fun HomeScreen(
               }
             }
 
+            // 4. Top up from keepListening local songs if still needed
+            if (list.size < 4 && !keepListening.isNullOrEmpty()) {
+              keepListening!!.filterIsInstance<Song>().forEach { song ->
+                val thumb = song.thumbnailUrl
+                if (list.size < 4 && !thumb.isNullOrBlank() && list.none { it.videoId == song.id }) {
+                  list.add(
+                    SpotlightItem(
+                      id = song.id,
+                      title = song.title,
+                      subtitle = song.artists.joinToString { it.name }.ifEmpty { "Keep Listening" },
+                      artworkUrl = thumb,
+                      videoId = song.id,
+                      artistId = song.artists.firstOrNull()?.id
+                    )
+                  )
+                }
+              }
+            }
+
+            // 5. Top up from homePage any items with thumbnails
+            if (list.size < 4) {
+              homePage?.sections?.flatMap { it.items }?.forEach { item ->
+                val thumb = item.thumbnail
+                if (list.size < 4 && !thumb.isNullOrBlank() && list.none { it.id == item.id }) {
+                  val sub = when (item) {
+                    is SongItem -> item.artists.joinToString { it.name }.ifEmpty { "Featured" }
+                    is AlbumItem -> item.artists?.joinToString { it.name } ?: "Album"
+                    is PlaylistItem -> item.author?.name ?: "Playlist"
+                    else -> "Featured"
+                  }
+                  list.add(
+                    SpotlightItem(
+                      id = item.id,
+                      title = item.title,
+                      subtitle = sub,
+                      artworkUrl = thumb,
+                      videoId = item.id,
+                      artistId = (item as? SongItem)?.artists?.firstOrNull()?.id
+                    )
+                  )
+                }
+              }
+            }
+
             list.take(4)
           }
 
-          HeroSpotlightCarousel(
-            spotlights = heroSpotlights,
-            onPlayClick = { spotlight ->
-              playerConnection.playQueue(
-                YouTubeQueue(endpoint = WatchEndpoint(videoId = spotlight.videoId))
-              )
-            },
-            onClick = { spotlight ->
-              if (spotlight.artistId != null) {
-                navController.navigate("artist/${spotlight.artistId}")
-              } else {
+          if (heroSpotlights.isNotEmpty()) {
+            HeroSpotlightCarousel(
+              spotlights = heroSpotlights,
+              onPlayClick = { spotlight ->
                 playerConnection.playQueue(
                   YouTubeQueue(endpoint = WatchEndpoint(videoId = spotlight.videoId))
                 )
+              },
+              onClick = { spotlight ->
+                if (spotlight.artistId != null) {
+                  navController.navigate("artist/${spotlight.artistId}")
+                } else {
+                  playerConnection.playQueue(
+                    YouTubeQueue(endpoint = WatchEndpoint(videoId = spotlight.videoId))
+                  )
+                }
               }
-            }
-          )
+            )
+          } else {
+            TuneifyHomeLoadingShimmer()
+          }
         }
 
         // 4. Mood & Genres Row at the top of Home (Horizontally scrollable glass pills)
@@ -1346,7 +1401,7 @@ fun HomeScreen(
         }
 
         // 6. Signature 4-Track Stack Carousel #1: Song Mixes
-        if (songsForCarousel.size >= 4) {
+        if (songsForCarousel.isNotEmpty()) {
           item(key = "tuneify_quick_picks_header") {
             ExpressiveSectionHeader(
               title = "Song Mixes",
@@ -1372,8 +1427,9 @@ fun HomeScreen(
 
         // 7. Discover Trending Charts & Essentials (Banner)
         item(key = "tuneify_promo_banner") {
-          val bannerArtwork = remember(songsForCarousel, explorePage, homePage) {
-            songsForCarousel.firstOrNull()?.thumbnail
+          val bannerArtwork = remember(songsForCarousel, explorePage, homePage, defaultBannerArt) {
+            defaultBannerArt
+              ?: songsForCarousel.firstOrNull()?.thumbnail
               ?: explorePage?.newReleaseAlbums?.firstOrNull { it.thumbnail.isNotBlank() }?.thumbnail
               ?: homePage?.sections?.flatMap { it.items }?.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
           }
@@ -1386,7 +1442,7 @@ fun HomeScreen(
         }
 
         // 8. Signature 4-Track Stack Carousel #2: Trending Hits
-        if (trendingSongs.size >= 4) {
+        if (trendingSongs.isNotEmpty()) {
           item(key = "tuneify_trending_hits_header") {
             ExpressiveSectionHeader(
               title = "Trending Hits",
@@ -1410,8 +1466,8 @@ fun HomeScreen(
           }
         }
 
-        // 9. Made For You Section (Standard cute 150.dp glass rounded square cards using real Echo Music items)
-        if (madeForYouAlbums.isNotEmpty() || madeForYouFallbackSongs.isNotEmpty()) {
+        // 9. Made For You Section (only after user listens; based on that song's queue/related)
+        if (madeForYouItems.isNotEmpty()) {
           item(key = "tuneify_made_for_you_header") {
             ExpressiveSectionHeader(
               title = "Made For You",
@@ -1425,42 +1481,30 @@ fun HomeScreen(
               horizontalArrangement = Arrangement.spacedBy(14.dp),
               modifier = Modifier.padding(bottom = 16.dp)
             ) {
-              if (madeForYouAlbums.isNotEmpty()) {
-                items(madeForYouAlbums, key = { "mfy_album_${it.id}" }) { album ->
-                  GlassArtworkCard(
-                    title = album.title,
-                    subtitle = album.artists?.joinToString { it.name }.orEmpty().ifEmpty { "Album" },
-                    thumbnailUrl = album.thumbnail,
-                    onClick = { navController.navigate("album/${album.id}") },
-                    onPlayClick = { navController.navigate("album/${album.id}") }
-                  )
-                }
-              } else {
-                items(madeForYouFallbackSongs, key = { "mfy_song_${it.id}" }) { song ->
-                  GlassArtworkCard(
-                    title = song.title,
-                    subtitle = song.artists.joinToString { it.name }.ifEmpty { "Made for you" },
-                    thumbnailUrl = song.thumbnail,
-                    onClick = {
-                      playerConnection.playQueue(
-                        YouTubeQueue(
-                          endpoint = song.endpoint ?: WatchEndpoint(videoId = song.id),
-                          preloadItem = song.toMediaMetadata()
-                        )
+              items(madeForYouItems, key = { "mfy_${it.id}" }) { song ->
+                GlassArtworkCard(
+                  title = song.title,
+                  subtitle = song.artists.joinToString { it.name }.ifEmpty { "From your last listen" },
+                  thumbnailUrl = song.thumbnail,
+                  onClick = {
+                    playerConnection.playQueue(
+                      YouTubeQueue(
+                        endpoint = song.endpoint ?: WatchEndpoint(videoId = song.id),
+                        preloadItem = song.toMediaMetadata()
                       )
-                    },
-                    onPlayClick = {
-                      playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
-                    }
-                  )
-                }
+                    )
+                  },
+                  onPlayClick = {
+                    playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                  }
+                )
               }
             }
           }
         }
 
         // 10. Signature 4-Track Stack Carousel: Spotlight Mixes
-        if (spotlightMixes.size >= 4) {
+        if (spotlightMixes.isNotEmpty()) {
           item(key = "tuneify_spotlight_mixes_header") {
             ExpressiveSectionHeader(
               title = "Spotlight Mixes",
@@ -1731,7 +1775,55 @@ fun HomeScreen(
               }
             }
             HomeSection.QuickPicks -> {
-              // Quick Picks are prominently featured in the approved ON REPEAT category card and RECENTLY PLAYED section
+              quickPicks?.takeIf { it.isNotEmpty() }?.let { picks ->
+                item(key = "quick_picks_title") {
+                  NavigationTitle(
+                    title = stringResource(R.string.quick_picks),
+                    modifier = Modifier.animateItem()
+                  )
+                }
+                item(key = "quick_picks_list") {
+                  val rows = 3
+                  LazyHorizontalGrid(
+                    state = quickPicksLazyGridState,
+                    rows = GridCells.Fixed(rows),
+                    contentPadding =
+                      WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
+                    flingBehavior = rememberSnapFlingBehavior(quickPicksSnapLayoutInfoProvider),
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .height(ListItemHeight * rows)
+                      .animateItem()
+                  ) {
+                    itemsIndexed(items = picks.distinctBy { it.id }, key = { _, song -> "qp_${song.id}" }) { index, originalSong ->
+                      val song by database.song(originalSong.id).collectAsState(initial = originalSong)
+                      SongListItem(
+                        song = song ?: originalSong,
+                        showInLibraryIcon = true,
+                        isActive = (song?.id ?: originalSong.id) == mediaMetadata?.id,
+                        isPlaying = isPlaying,
+                        isSwipeable = false,
+                        shape = listItemShape(index = index % rows, count = rows),
+                        modifier = Modifier.width(horizontalLazyGridItemWidth),
+                        trailingContent = {
+                          IconButton(onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuState.show {
+                              SongMenu(
+                                originalSong = song ?: originalSong,
+                                navController = navController,
+                                onDismiss = menuState::dismiss
+                              )
+                            }
+                          }) {
+                            Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
+                          }
+                        }
+                      )
+                    }
+                  }
+                }
+              }
             }
             HomeSection.FromTheCommunity -> {
               communityPlaylists

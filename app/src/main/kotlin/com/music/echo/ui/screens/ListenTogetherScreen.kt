@@ -73,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -99,6 +100,10 @@ import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.component.glass.DynamicArtworkBackground
+import echo.music.iad1tya.ui.component.glass.LocalDynamicAccentColor
+import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
+import echo.music.iad1tya.ui.component.glass.dynamicGlassSurface
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.rememberPreference
 import kotlinx.coroutines.launch
@@ -228,29 +233,102 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
     }
   }
 
-  LazyColumn(
-    state = lazyListState,
-    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding(),
-    contentPadding =
-      PaddingValues(
-        start = 16.dp,
-        end = 16.dp,
-        top = windowInsets.asPaddingValues().calculateTopPadding() + 16.dp,
-        bottom = windowInsets.asPaddingValues().calculateBottomPadding() + 16.dp + AppBarHeight
-      ),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
-  ) {
-    if (connectionState == ConnectionState.CONNECTED && !isInRoom) {
-      item {
-        Text(
-          text = stringResource(R.string.listen_together_background_disconnect_note),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth()
-        )
-      }
-    }
+  val accentColor = LocalDynamicAccentColor.current
+
+  DynamicArtworkBackground {
+    Box(modifier = Modifier.fillMaxSize()) {
+      LazyColumn(
+        state = lazyListState,
+        modifier = Modifier.fillMaxSize().imePadding(),
+        contentPadding =
+          PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            top = windowInsets.asPaddingValues().calculateTopPadding() + (if (shouldShowTopBar) 64.dp else 16.dp),
+            bottom = windowInsets.asPaddingValues().calculateBottomPadding() + 120.dp
+          ),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+      ) {
+        if (!shouldShowTopBar) {
+          item {
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Column {
+                Text(
+                  text = stringResource(R.string.listen_together),
+                  style = MaterialTheme.typography.headlineMedium,
+                  fontWeight = FontWeight.ExtraBold,
+                  letterSpacing = (-0.5).sp,
+                  color = Color.White
+                )
+                Text(
+                  text = "Sync playback with friends in real time",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = TuneifyGlassTokens.TextSecondary
+                )
+              }
+
+              // Glass Connection Status Pill
+              val statusColor = when (connectionState) {
+                ConnectionState.CONNECTED -> accentColor
+                ConnectionState.CONNECTING, ConnectionState.RECONNECTING -> Color(0xFFFFB74D)
+                ConnectionState.ERROR -> Color(0xFFFF5252)
+                ConnectionState.DISCONNECTED -> Color(0xFF9E9E9E)
+              }
+              val statusLabel = when (connectionState) {
+                ConnectionState.CONNECTED -> "Connected"
+                ConnectionState.CONNECTING -> "Connecting"
+                ConnectionState.RECONNECTING -> "Reconnecting"
+                ConnectionState.ERROR -> "Retry"
+                ConnectionState.DISCONNECTED -> "Offline"
+              }
+              Row(
+                modifier = Modifier
+                  .clip(CircleShape)
+                  .background(dynamicGlassSurface(accentColor, alpha = 0.24f))
+                  .border(1.dp, Color(0x35FFFFFF), CircleShape)
+                  .clickable {
+                    if (connectionState == ConnectionState.DISCONNECTED || connectionState == ConnectionState.ERROR) {
+                      listenTogetherManager.connect()
+                    } else if (connectionState == ConnectionState.CONNECTED) {
+                      listenTogetherManager.disconnect()
+                    }
+                  }
+                  .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(statusColor)
+                )
+                Text(
+                  text = statusLabel,
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  color = Color.White
+                )
+              }
+            }
+          }
+        }
+
+        if (connectionState == ConnectionState.CONNECTED && !isInRoom) {
+          item {
+            Text(
+              text = stringResource(R.string.listen_together_background_disconnect_note),
+              style = MaterialTheme.typography.bodySmall,
+              color = TuneifyGlassTokens.TextSecondary,
+              textAlign = TextAlign.Center,
+              modifier = Modifier.fillMaxWidth()
+            )
+          }
+        }
 
     if (isInRoom) {
 
@@ -416,48 +494,50 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
 
     if (!isInRoom) {
       item {
-        val shape = RoundedCornerShape(8.dp)
-        val isDark = isSystemInDarkTheme()
-        val shadowColor = if (isDark) Color(0xFF000000) else Color(0xFF111111).copy(alpha = 0.85f)
-        val borderColor = if (isDark) TuneifyTokens.Dark.Border else TuneifyTokens.Light.Border
-        Card(
-          modifier =
-            Modifier.fillMaxWidth()
-,
-          shape = shape,
-          border = BorderStroke(1.5.dp, borderColor),
-          colors =
-            CardDefaults.cardColors(containerColor = TuneifyTokens.Purple),
-          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        val shape = RoundedCornerShape(22.dp)
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(dynamicGlassSurface(accentColor, alpha = 0.18f))
+            .border(
+              1.dp,
+              Brush.linearGradient(listOf(Color(0x38FFFFFF), Color(0x10FFFFFF))),
+              shape
+            )
+            .padding(18.dp)
         ) {
           Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
           ) {
             Text(
               text = "HOW IT WORKS",
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Black,
-              letterSpacing = 0.5.sp,
-              color = Color(0xFF111111)
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.ExtraBold,
+              letterSpacing = 1.sp,
+              color = accentColor
             )
 
-            InstructionStep(
-              title = "1. Create a Room",
-              description = "Start a session and share the unique code.",
-              textColor = Color(0xFF111111)
+            GlassInstructionStep(
+              stepNumber = "1",
+              title = "Create a Room",
+              description = "Start a session and share the unique code with friends.",
+              accentColor = accentColor
             )
 
-            InstructionStep(
-              title = "2. Join a Friend",
-              description = "Enter their room code to join.",
-              textColor = Color(0xFF111111)
+            GlassInstructionStep(
+              stepNumber = "2",
+              title = "Join a Friend",
+              description = "Enter their 8-character room code to join the session.",
+              accentColor = accentColor
             )
 
-            InstructionStep(
-              title = "3. Sync Playback",
+            GlassInstructionStep(
+              stepNumber = "3",
+              title = "Sync Playback",
               description = "The host controls the music. Everyone listens together.",
-              textColor = Color(0xFF111111)
+              accentColor = accentColor
             )
           }
         }
@@ -467,10 +547,19 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
 
   if (shouldShowTopBar) {
     TopAppBar(
-      title = { Text(stringResource(R.string.listen_together)) },
+      title = {
+        Text(
+          text = stringResource(R.string.listen_together),
+          fontWeight = FontWeight.Bold,
+          color = Color.White
+        )
+      },
+      colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent
+      ),
       navigationIcon = {
         IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
-          Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+          Icon(painterResource(R.drawable.arrow_back), contentDescription = null, tint = Color.White)
         }
       },
       actions = {
@@ -479,21 +568,67 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
             connectionState == ConnectionState.ERROR
         ) {
           TextButton(onClick = { listenTogetherManager.connect() }) {
-            Text(stringResource(R.string.connect))
+            Text(stringResource(R.string.connect), color = accentColor, fontWeight = FontWeight.Bold)
           }
         } else if (connectionState == ConnectionState.CONNECTED) {
           TextButton(onClick = { listenTogetherManager.disconnect() }) {
-            Text(stringResource(R.string.disconnect))
+            Text(stringResource(R.string.disconnect), color = Color.White.copy(alpha = 0.8f))
           }
         } else {
           CircularProgressIndicator(
             modifier = Modifier.padding(end = 16.dp).size(20.dp),
             strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.onSurface
+            color = accentColor
           )
         }
       }
     )
+  }
+    }
+  }
+}
+
+@Composable
+private fun GlassInstructionStep(
+  stepNumber: String,
+  title: String,
+  description: String,
+  accentColor: Color
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    Box(
+      modifier = Modifier
+        .size(32.dp)
+        .clip(CircleShape)
+        .background(accentColor.copy(alpha = 0.22f))
+        .border(1.dp, accentColor.copy(alpha = 0.5f), CircleShape),
+      contentAlignment = Alignment.Center
+    ) {
+      Text(
+        text = stepNumber,
+        color = accentColor,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 14.sp
+      )
+    }
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = Color.White
+      )
+      Text(
+        text = description,
+        style = MaterialTheme.typography.bodySmall,
+        color = TuneifyGlassTokens.TextSecondary,
+        lineHeight = 17.sp
+      )
+    }
   }
 }
 
@@ -517,28 +652,39 @@ private fun InstructionStep(title: String, description: String, textColor: Color
 
 @Composable
 private fun NotConfiguredContent() {
-  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-      Icon(
-        painter = painterResource(R.drawable.group),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.size(64.dp)
-      )
-      Spacer(modifier = Modifier.height(16.dp))
-      Text(
-        text = stringResource(R.string.listen_together),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
-      )
-      Spacer(modifier = Modifier.height(8.dp))
-      Text(
-        text = stringResource(R.string.listen_together_not_configured),
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
+  val accentColor = LocalDynamicAccentColor.current
+  DynamicArtworkBackground {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+          .padding(24.dp)
+          .clip(RoundedCornerShape(24.dp))
+          .background(dynamicGlassSurface(accentColor, alpha = 0.22f))
+          .border(1.dp, Color(0x30FFFFFF), RoundedCornerShape(24.dp))
+          .padding(28.dp)
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.group),
+          contentDescription = null,
+          tint = accentColor,
+          modifier = Modifier.size(64.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+          text = stringResource(R.string.listen_together),
+          style = MaterialTheme.typography.headlineMedium,
+          fontWeight = FontWeight.Bold,
+          color = Color.White
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+          text = stringResource(R.string.listen_together_not_configured),
+          style = MaterialTheme.typography.bodyLarge,
+          textAlign = TextAlign.Center,
+          color = TuneifyGlassTokens.TextSecondary
+        )
+      }
     }
   }
 }
@@ -670,10 +816,14 @@ private fun RoomStatusCard(
   context: Context,
   navController: NavController
 ) {
+  val accentColor = LocalDynamicAccentColor.current
+  val shape = RoundedCornerShape(22.dp)
   Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(16.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    modifier = Modifier
+      .fillMaxWidth()
+      .border(1.dp, Brush.linearGradient(listOf(Color(0x38FFFFFF), Color(0x10FFFFFF))), shape),
+    shape = shape,
+    colors = CardDefaults.cardColors(containerColor = dynamicGlassSurface(accentColor, alpha = 0.22f)),
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
   ) {
     Column(
@@ -683,15 +833,15 @@ private fun RoomStatusCard(
       Text(
         text = stringResource(R.string.room_code),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = TuneifyGlassTokens.TextSecondary,
         textAlign = TextAlign.Center
       )
       Spacer(modifier = Modifier.height(8.dp))
       Text(
         text = roomCode,
         style = MaterialTheme.typography.displaySmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.Bold,
+        color = accentColor,
+        fontWeight = FontWeight.ExtraBold,
         letterSpacing = 6.sp,
         textAlign = TextAlign.Center
       )
@@ -703,7 +853,7 @@ private fun RoomStatusCard(
             stringResource(R.string.listen_together_participant_control_enabled)
           else stringResource(R.string.listen_together_you_are_guest),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = TuneifyGlassTokens.TextSecondary,
         textAlign = TextAlign.Center
       )
 
@@ -713,7 +863,7 @@ private fun RoomStatusCard(
           remember(roomCode) { "https://metroserverx.meowery.eu/listen?code=$roomCode" }
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+          horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
           modifier = Modifier.fillMaxWidth()
         ) {
           FilledTonalButton(
@@ -725,7 +875,11 @@ private fun RoomStatusCard(
               clipboard.setPrimaryClip(clip)
               Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             },
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+              containerColor = Color(0x28FFFFFF),
+              contentColor = Color.White
+            )
           ) {
             Icon(
               painter = painterResource(R.drawable.link),
@@ -745,7 +899,11 @@ private fun RoomStatusCard(
               clipboard.setPrimaryClip(clip)
               Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             },
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+              containerColor = accentColor,
+              contentColor = TuneifyGlassTokens.OnVoltLime
+            )
           ) {
             Icon(
               painter = painterResource(R.drawable.content_copy),
@@ -753,7 +911,7 @@ private fun RoomStatusCard(
               modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.copy_code))
+            Text(stringResource(R.string.copy_code), fontWeight = FontWeight.Bold)
           }
         }
       }
@@ -768,18 +926,22 @@ private fun ConnectedUsersSection(
   currentUserId: String,
   onUserClick: (String, String) -> Unit
 ) {
+  val accentColor = LocalDynamicAccentColor.current
+  val shape = RoundedCornerShape(22.dp)
   Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(16.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    modifier = Modifier
+      .fillMaxWidth()
+      .border(1.dp, Brush.linearGradient(listOf(Color(0x38FFFFFF), Color(0x10FFFFFF))), shape),
+    shape = shape,
+    colors = CardDefaults.cardColors(containerColor = dynamicGlassSurface(accentColor, alpha = 0.20f)),
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
   ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(18.dp)) {
       Text(
         text = "${stringResource(R.string.connected_users)} (${users.size})",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
+        color = Color.White
       )
       Spacer(modifier = Modifier.height(12.dp))
 
@@ -1044,54 +1206,50 @@ private fun JoinCreateRoomSection(
   onFieldFocused: () -> Unit = {}
 ) {
   var selectedTab by rememberSaveable { mutableStateOf(0) }
+  val accentColor = LocalDynamicAccentColor.current
+  val shape = RoundedCornerShape(24.dp)
 
-  val shape = RoundedCornerShape(8.dp)
-  val isDark = isSystemInDarkTheme()
-  val shadowColor = if (isDark) Color(0xFF000000) else Color(0xFF111111).copy(alpha = 0.85f)
-  val borderColor = if (isDark) TuneifyTokens.Dark.Border else TuneifyTokens.Light.Border
-
-  Card(
-    modifier =
-      Modifier.fillMaxWidth()
-,
-    shape = shape,
-    border = BorderStroke(1.5.dp, borderColor),
-    colors = CardDefaults.cardColors(
-      containerColor = if (isDark) TuneifyTokens.Dark.Surface else TuneifyTokens.Light.Surface
-    ),
-    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+  Box(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(shape)
+      .background(dynamicGlassSurface(accentColor, alpha = 0.22f))
+      .border(
+        1.dp,
+        Brush.linearGradient(listOf(Color(0x40FFFFFF), Color(0x12FFFFFF))),
+        shape
+      )
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      modifier = Modifier.fillMaxWidth().padding(20.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
+      // Segmented Glass Tab Switcher
       Row(
         modifier =
           Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isDark) Color(0xFF1A1A1A) else Color(0xFFF2EFE6))
-            .border(BorderStroke(1.dp, borderColor.copy(alpha = 0.5f)), RoundedCornerShape(8.dp)),
-        horizontalArrangement = Arrangement.spacedBy(0.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0x28000000))
+            .border(1.dp, Color(0x25FFFFFF), RoundedCornerShape(16.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
       ) {
         Button(
           onClick = { selectedTab = 0 },
           modifier = Modifier.weight(1f),
-          shape = RoundedCornerShape(8.dp),
+          shape = RoundedCornerShape(12.dp),
           colors =
             ButtonDefaults.buttonColors(
-              containerColor =
-                if (selectedTab == 0) TuneifyTokens.Yellow else Color.Transparent,
-              contentColor =
-                if (selectedTab == 0) Color(0xFF111111)
-                else if (isDark) TuneifyTokens.Dark.TextSecondary else TuneifyTokens.Light.TextSecondary
+              containerColor = if (selectedTab == 0) accentColor else Color.Transparent,
+              contentColor = if (selectedTab == 0) TuneifyGlassTokens.OnVoltLime else TuneifyGlassTokens.TextSecondary
             ),
           elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
         ) {
           Icon(
             painter = painterResource(R.drawable.add),
             contentDescription = null,
-            tint = if (selectedTab == 0) Color(0xFF111111) else if (isDark) TuneifyTokens.Dark.TextSecondary else TuneifyTokens.Light.TextSecondary,
+            tint = if (selectedTab == 0) TuneifyGlassTokens.OnVoltLime else TuneifyGlassTokens.TextSecondary,
             modifier = Modifier.size(18.dp)
           )
           Spacer(Modifier.width(6.dp))
@@ -1100,21 +1258,18 @@ private fun JoinCreateRoomSection(
         Button(
           onClick = { selectedTab = 1 },
           modifier = Modifier.weight(1f),
-          shape = RoundedCornerShape(8.dp),
+          shape = RoundedCornerShape(12.dp),
           colors =
             ButtonDefaults.buttonColors(
-              containerColor =
-                if (selectedTab == 1) TuneifyTokens.Yellow else Color.Transparent,
-              contentColor =
-                if (selectedTab == 1) Color(0xFF111111)
-                else if (isDark) TuneifyTokens.Dark.TextSecondary else TuneifyTokens.Light.TextSecondary
+              containerColor = if (selectedTab == 1) accentColor else Color.Transparent,
+              contentColor = if (selectedTab == 1) TuneifyGlassTokens.OnVoltLime else TuneifyGlassTokens.TextSecondary
             ),
           elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
         ) {
           Icon(
             painter = painterResource(R.drawable.login),
             contentDescription = null,
-            tint = if (selectedTab == 1) Color(0xFF111111) else if (isDark) TuneifyTokens.Dark.TextSecondary else TuneifyTokens.Light.TextSecondary,
+            tint = if (selectedTab == 1) TuneifyGlassTokens.OnVoltLime else TuneifyGlassTokens.TextSecondary,
             modifier = Modifier.size(18.dp)
           )
           Spacer(Modifier.width(6.dp))
@@ -1122,14 +1277,21 @@ private fun JoinCreateRoomSection(
         }
       }
 
-      // Retro Illustrated Banner: MUSIC SOUNDS BETTER TOGETHER
+      // Frosted Glass Banner: Music Sounds Better Together
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .clip(RoundedCornerShape(8.dp))
-          .background(Color(0xFF171717))
-          .border(BorderStroke(1.dp, borderColor.copy(alpha = 0.4f)), RoundedCornerShape(8.dp))
-          .padding(horizontal = 16.dp, vertical = 12.dp)
+          .clip(RoundedCornerShape(18.dp))
+          .background(
+            Brush.horizontalGradient(
+              colors = listOf(
+                accentColor.copy(alpha = 0.20f),
+                Color(0x20FFFFFF)
+              )
+            )
+          )
+          .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+          .padding(horizontal = 16.dp, vertical = 14.dp)
       ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -1138,29 +1300,34 @@ private fun JoinCreateRoomSection(
         ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "MUSIC\nSOUNDS\nBETTER\nTOGETHER.",
+              text = "Music Sounds Better Together",
               style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.8.sp,
-                lineHeight = 16.sp,
-                fontSize = 14.sp
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.2).sp
               ),
-              color = Color(0xFFF5F1E8)
+              color = Color.White
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+              text = "Share the queue and vibe live",
+              style = MaterialTheme.typography.bodySmall,
+              color = TuneifyGlassTokens.TextSecondary
             )
           }
+          Spacer(Modifier.width(12.dp))
           Box(
             modifier = Modifier
-              .size(52.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .background(TuneifyTokens.Yellow)
-              .border(1.dp, Color(0xFF111111), RoundedCornerShape(8.dp)),
+              .size(48.dp)
+              .clip(RoundedCornerShape(14.dp))
+              .background(accentColor)
+              .border(1.dp, Color(0x60FFFFFF), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
           ) {
             Icon(
               painter = painterResource(R.drawable.group),
               contentDescription = null,
-              tint = Color(0xFF111111),
-              modifier = Modifier.size(30.dp)
+              tint = TuneifyGlassTokens.OnVoltLime,
+              modifier = Modifier.size(26.dp)
             )
           }
         }
@@ -1169,26 +1336,29 @@ private fun JoinCreateRoomSection(
       OutlinedTextField(
         value = usernameInput,
         onValueChange = onUsernameChange,
-        label = { Text(stringResource(R.string.username)) },
-        placeholder = { Text(stringResource(R.string.enter_username)) },
+        label = { Text(stringResource(R.string.username), color = TuneifyGlassTokens.TextSecondary) },
+        placeholder = { Text(stringResource(R.string.enter_username), color = TuneifyGlassTokens.TextSecondary.copy(alpha = 0.6f)) },
         leadingIcon = {
-          Icon(painterResource(R.drawable.person), null, tint = MaterialTheme.colorScheme.onSurface)
+          Icon(painterResource(R.drawable.person), null, tint = accentColor)
         },
         trailingIcon = {
           if (usernameInput.isNotBlank()) {
             MaterialIconButton(onClick = { onUsernameChange("") }) {
-              Icon(painterResource(R.drawable.close), null)
+              Icon(painterResource(R.drawable.close), null, tint = Color.White)
             }
           }
         },
         singleLine = true,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(16.dp),
         colors =
           OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = borderColor,
-            unfocusedBorderColor = borderColor.copy(alpha = 0.5f),
-            focusedContainerColor = if (isDark) TuneifyTokens.Dark.Elevated else Color(0xFFFBF8F1),
-            unfocusedContainerColor = if (isDark) TuneifyTokens.Dark.Elevated else Color(0xFFFBF8F1)
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            cursorColor = accentColor,
+            focusedBorderColor = accentColor,
+            unfocusedBorderColor = Color(0x35FFFFFF),
+            focusedContainerColor = Color(0x28000000),
+            unfocusedContainerColor = Color(0x20000000)
           ),
         modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFieldFocused() }
       )
@@ -1201,30 +1371,33 @@ private fun JoinCreateRoomSection(
         OutlinedTextField(
           value = roomCodeInput,
           onValueChange = { if (it.length <= 8) onRoomCodeChange(it.uppercase()) },
-          label = { Text(stringResource(R.string.room_code)) },
-          placeholder = { Text(stringResource(R.string.enter_room_code)) },
+          label = { Text(stringResource(R.string.room_code), color = TuneifyGlassTokens.TextSecondary) },
+          placeholder = { Text(stringResource(R.string.enter_room_code), color = TuneifyGlassTokens.TextSecondary.copy(alpha = 0.6f)) },
           leadingIcon = {
             Icon(
               painterResource(R.drawable.group),
               null,
-              tint = MaterialTheme.colorScheme.onSurface
+              tint = accentColor
             )
           },
           trailingIcon = {
             if (roomCodeInput.isNotBlank()) {
               MaterialIconButton(onClick = { onRoomCodeChange("") }) {
-                Icon(painterResource(R.drawable.close), null)
+                Icon(painterResource(R.drawable.close), null, tint = Color.White)
               }
             }
           },
           singleLine = true,
-          shape = RoundedCornerShape(8.dp),
+          shape = RoundedCornerShape(16.dp),
           colors =
             OutlinedTextFieldDefaults.colors(
-              focusedBorderColor = borderColor,
-              unfocusedBorderColor = borderColor.copy(alpha = 0.5f),
-              focusedContainerColor = if (isDark) TuneifyTokens.Dark.Elevated else Color(0xFFFBF8F1),
-              unfocusedContainerColor = if (isDark) TuneifyTokens.Dark.Elevated else Color(0xFFFBF8F1)
+              focusedTextColor = Color.White,
+              unfocusedTextColor = Color.White,
+              cursorColor = accentColor,
+              focusedBorderColor = accentColor,
+              unfocusedBorderColor = Color(0x35FFFFFF),
+              focusedContainerColor = Color(0x28000000),
+              unfocusedContainerColor = Color(0x20000000)
             ),
           modifier =
             Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoViewRequester).onFocusChanged {
@@ -1240,8 +1413,8 @@ private fun JoinCreateRoomSection(
       ) {
         Surface(
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.surfaceContainerHigh
+          shape = RoundedCornerShape(14.dp),
+          color = Color(0x28000000)
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1251,13 +1424,13 @@ private fun JoinCreateRoomSection(
             CircularProgressIndicator(
               modifier = Modifier.size(20.dp),
               strokeWidth = 2.dp,
-              color = MaterialTheme.colorScheme.onSurface
+              color = accentColor
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
               text = waitingForApprovalText,
               style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurface,
+              color = Color.White,
               fontWeight = FontWeight.Medium,
               textAlign = TextAlign.Center
             )
@@ -1272,8 +1445,8 @@ private fun JoinCreateRoomSection(
       ) {
         Surface(
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.errorContainer
+          shape = RoundedCornerShape(14.dp),
+          color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1302,65 +1475,57 @@ private fun JoinCreateRoomSection(
       val hasRoomCode = roomCodeInput.length == 8
 
       if (selectedTab == 0) {
-        val btnShape = RoundedCornerShape(8.dp)
         Button(
           onClick = onCreateRoom,
-          modifier =
-            Modifier.fillMaxWidth()
-,
+          modifier = Modifier.fillMaxWidth().height(52.dp),
           enabled = hasUsername && !isCreatingRoom && !isJoiningRoom,
-          shape = btnShape,
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          shape = RoundedCornerShape(16.dp),
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = TuneifyTokens.SignatureYellow,
-              contentColor = Color(0xFF111111),
-              disabledContainerColor = TuneifyTokens.SignatureYellow.copy(alpha = 0.5f),
-              disabledContentColor = Color(0xFF111111).copy(alpha = 0.5f)
+              containerColor = accentColor,
+              contentColor = TuneifyGlassTokens.OnVoltLime,
+              disabledContainerColor = accentColor.copy(alpha = 0.4f),
+              disabledContentColor = TuneifyGlassTokens.OnVoltLime.copy(alpha = 0.5f)
             )
         ) {
           Icon(
             painter = painterResource(R.drawable.add),
             contentDescription = null,
-            tint = Color(0xFF111111),
+            tint = TuneifyGlassTokens.OnVoltLime,
             modifier = Modifier.size(20.dp)
           )
           Spacer(Modifier.width(8.dp))
           Text(
             stringResource(R.string.create_room),
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF111111)
+            fontWeight = FontWeight.ExtraBold,
+            color = TuneifyGlassTokens.OnVoltLime
           )
         }
       } else {
-        val btnShape = RoundedCornerShape(8.dp)
         Button(
           onClick = onJoinRoom,
-          modifier =
-            Modifier.fillMaxWidth()
-,
+          modifier = Modifier.fillMaxWidth().height(52.dp),
           enabled = hasUsername && hasRoomCode && !isCreatingRoom && !isJoiningRoom,
-          shape = btnShape,
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          shape = RoundedCornerShape(16.dp),
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = TuneifyTokens.SignatureYellow,
-              contentColor = Color(0xFF111111),
-              disabledContainerColor = TuneifyTokens.SignatureYellow.copy(alpha = 0.5f),
-              disabledContentColor = Color(0xFF111111).copy(alpha = 0.5f)
+              containerColor = accentColor,
+              contentColor = TuneifyGlassTokens.OnVoltLime,
+              disabledContainerColor = accentColor.copy(alpha = 0.4f),
+              disabledContentColor = TuneifyGlassTokens.OnVoltLime.copy(alpha = 0.5f)
             )
         ) {
           Icon(
             painter = painterResource(R.drawable.login),
             contentDescription = null,
-            tint = Color(0xFF111111),
+            tint = TuneifyGlassTokens.OnVoltLime,
             modifier = Modifier.size(20.dp)
           )
           Spacer(Modifier.width(8.dp))
           Text(
             stringResource(R.string.join_room),
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF111111)
+            fontWeight = FontWeight.ExtraBold,
+            color = TuneifyGlassTokens.OnVoltLime
           )
         }
       }
@@ -1370,17 +1535,53 @@ private fun JoinCreateRoomSection(
 
 @Composable
 private fun SettingsLinkCard(onClick: () -> Unit) {
-  Material3SettingsGroup(
-    items =
-      listOf(
-        Material3SettingsItem(
-          icon = painterResource(R.drawable.settings),
-          title = { Text(stringResource(R.string.settings)) },
-          description = { Text(stringResource(R.string.listen_together_settings_desc)) },
-          onClick = onClick
-        )
+  val accentColor = LocalDynamicAccentColor.current
+  val shape = RoundedCornerShape(20.dp)
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(shape)
+      .background(dynamicGlassSurface(accentColor, alpha = 0.16f))
+      .border(1.dp, Color(0x28FFFFFF), shape)
+      .clickable(onClick = onClick)
+      .padding(horizontal = 18.dp, vertical = 16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(14.dp)
+  ) {
+    Box(
+      modifier = Modifier
+        .size(40.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(Color(0x22FFFFFF)),
+      contentAlignment = Alignment.Center
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.settings),
+        contentDescription = null,
+        tint = accentColor,
+        modifier = Modifier.size(20.dp)
       )
-  )
+    }
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = stringResource(R.string.settings),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = Color.White
+      )
+      Text(
+        text = stringResource(R.string.listen_together_settings_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = TuneifyGlassTokens.TextSecondary
+      )
+    }
+    Icon(
+      painter = painterResource(R.drawable.chevron_right_px),
+      contentDescription = null,
+      tint = TuneifyGlassTokens.TextSecondary,
+      modifier = Modifier.size(18.dp)
+    )
+  }
 }
 
 @Composable

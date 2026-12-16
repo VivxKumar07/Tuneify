@@ -90,10 +90,10 @@ object TuneifyGlassTokens {
   val ForestDeep = Color(0xFF0D2115)
 
   // Primary Volt / Lime accent
-  val VoltLime = Color(0xFFC6F53D)
+  val VoltLime = Color(0xFFDC143C)
   val VoltLimeBright = Color(0xFFD2F832)
-  val VoltLimeDeep = Color(0xFFA9D62C)
-  val VoltLimeSoft = Color(0xFFE9FFB4)
+  val VoltLimeDeep = Color(0xFFB01030)
+  val VoltLimeSoft = Color(0xFFFFD6DE)
   val OnVoltLime = Color(0xFF08120A)
 
   // Supporting sage & emerald tones
@@ -109,7 +109,7 @@ object TuneifyGlassTokens {
   val GlassBgFloatingNav = Color(0x3812261A) // True liquid glass translucency!
   val GlassBorder = Color(0x40FFFFFF)
   val GlassBorderSubtle = Color(0x22FFFFFF)
-  val GlassBorderLime = Color(0x50C6F53D)
+  val GlassBorderLime = Color(0x50DC143C)
 
   // Typography
   val TextPrimary = Color(0xFFFFFFFF)
@@ -128,6 +128,33 @@ object TuneifyGlassTokens {
  * CompositionLocal providing dynamic extracted artwork accent color across all screens.
  */
 val LocalDynamicAccentColor = androidx.compose.runtime.compositionLocalOf { TuneifyGlassTokens.VoltLime }
+
+/**
+ * Computes a translucent neutral-obsidian glass surface tinted subtly by the active track's accent color.
+ */
+fun dynamicGlassSurface(
+  accentColor: Color,
+  alpha: Float = 0.24f,
+  tintWeight: Float = 0.14f
+): Color = Color(
+  red = (0.07f * (1f - tintWeight) + accentColor.red * tintWeight).coerceIn(0f, 1f),
+  green = (0.08f * (1f - tintWeight) + accentColor.green * tintWeight).coerceIn(0f, 1f),
+  blue = (0.09f * (1f - tintWeight) + accentColor.blue * tintWeight).coerceIn(0f, 1f),
+  alpha = alpha
+)
+
+/**
+ * Computes an opaque deep obsidian card base tinted subtly by the active track's accent color.
+ */
+fun dynamicGlassBase(
+  accentColor: Color,
+  tintWeight: Float = 0.10f
+): Color = Color(
+  red = (0.04f * (1f - tintWeight) + accentColor.red * tintWeight).coerceIn(0f, 1f),
+  green = (0.045f * (1f - tintWeight) + accentColor.green * tintWeight).coerceIn(0f, 1f),
+  blue = (0.055f * (1f - tintWeight) + accentColor.blue * tintWeight).coerceIn(0f, 1f),
+  alpha = 1f
+)
 
 /**
  * Organic asymmetric fluid wave shape for artwork container & hero elements.
@@ -236,7 +263,7 @@ fun Modifier.glassSurface(
   .background(
     brush = Brush.verticalGradient(
       listOf(
-        Color(0x35FFFFFF), // Specular light highlight on top rim of glass
+        Color(0x20FFFFFF), // Subtle specular light highlight on top rim of glass
         backgroundColor.copy(alpha = (backgroundColor.alpha * 1.15f).coerceAtMost(1f)),
         backgroundColor.copy(alpha = (backgroundColor.alpha * 0.85f).coerceAtLeast(0f))
       )
@@ -247,9 +274,9 @@ fun Modifier.glassSurface(
     width = borderWidth,
     brush = Brush.linearGradient(
       listOf(
-        Color(0x80FFFFFF), // bright crisp frosted glass highlight
-        Color(0x20FFFFFF),
-        TuneifyGlassTokens.GlassBorderLime // subtle lime glass rim
+        Color(0x45FFFFFF),
+        Color(0x14FFFFFF),
+        borderColor.copy(alpha = 0.28f)
       )
     ),
     shape = shape
@@ -302,7 +329,7 @@ fun GlassPill(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   icon: (@Composable () -> Unit)? = null,
-  accentColor: Color = TuneifyGlassTokens.VoltLime,
+  accentColor: Color = LocalDynamicAccentColor.current,
   badgeText: String? = null
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -313,19 +340,21 @@ fun GlassPill(
     label = "pillScale"
   )
 
+  val defaultGlass = dynamicGlassSurface(accentColor, alpha = 0.24f, tintWeight = 0.16f)
   val containerColor by animateColorAsState(
-    targetValue = if (selected) accentColor else TuneifyGlassTokens.GlassBg,
+    targetValue = if (selected) accentColor else defaultGlass,
     animationSpec = tween(220),
     label = "pillBgColor"
   )
 
+  val selectedTextColor = if (accentColor.luminance() > 0.5f) Color(0xFF0A0D0E) else Color.White
   val contentColor by animateColorAsState(
-    targetValue = if (selected) TuneifyGlassTokens.OnVoltLime else TuneifyGlassTokens.TextPrimary,
+    targetValue = if (selected) selectedTextColor else TuneifyGlassTokens.TextPrimary,
     animationSpec = tween(220),
     label = "pillContentColor"
   )
 
-  val borderColor = if (selected) accentColor.copy(alpha = 0.6f) else TuneifyGlassTokens.GlassBorder
+  val borderColor = if (selected) accentColor.copy(alpha = 0.55f) else Color(0x28FFFFFF)
 
   val pillShape = RoundedCornerShape(TuneifyGlassTokens.RadiusPill)
 
@@ -419,7 +448,7 @@ fun GlassButton(
 @Composable
 fun TuneifyWaveformLogo(
   modifier: Modifier = Modifier,
-  accentColor: Color = TuneifyGlassTokens.VoltLime,
+  accentColor: Color = LocalDynamicAccentColor.current,
   showText: Boolean = true,
   textColor: Color = TuneifyGlassTokens.TextPrimary
 ) {
@@ -512,9 +541,10 @@ fun GlassSongRow(
   modifier: Modifier = Modifier,
   isActive: Boolean = false,
   isPlaying: Boolean = false,
-  accentColor: Color = TuneifyGlassTokens.VoltLime
+  accentColor: Color = LocalDynamicAccentColor.current
 ) {
   val rowShape = RoundedCornerShape(TuneifyGlassTokens.RadiusMedium)
+  val glassBg = dynamicGlassSurface(accentColor, alpha = if (isActive) 0.34f else 0.22f, tintWeight = 0.16f)
 
   Row(
     modifier = modifier
@@ -522,8 +552,8 @@ fun GlassSongRow(
       .padding(horizontal = 16.dp, vertical = 4.dp)
       .glassSurface(
         shape = rowShape,
-        backgroundColor = if (isActive) TuneifyGlassTokens.GlassBgElevated else TuneifyGlassTokens.GlassBg,
-        borderColor = if (isActive) accentColor.copy(alpha = 0.5f) else TuneifyGlassTokens.GlassBorder
+        backgroundColor = glassBg,
+        borderColor = if (isActive) accentColor.copy(alpha = 0.5f) else Color(0x28FFFFFF)
       )
       .clickable(onClick = onClick)
       .padding(10.dp),
@@ -534,7 +564,7 @@ fun GlassSongRow(
       modifier = Modifier
         .size(52.dp)
         .clip(RoundedCornerShape(12.dp))
-        .background(Color(0xFF14241A))
+        .background(dynamicGlassBase(accentColor))
     ) {
       if (!thumbnailUrl.isNullOrBlank()) {
         AsyncImage(
@@ -830,7 +860,7 @@ fun TuneifyDetailedSongCard(
       )
       Spacer(Modifier.height(2.dp))
       Text(
-        text = "$artist • $albumOrViews",
+        text = "$artist â€¢ $albumOrViews",
         color = Color(0xA0FFFFFF),
         fontSize = 11.5.sp,
         maxLines = 1,
@@ -879,16 +909,16 @@ fun DynamicArtworkBackground(
   val baseTop = remember(animatedAccent, isDark) {
     if (isDark) {
       Color(
-        red = (0.02f + animatedAccent.red * 0.05f).coerceIn(0f, 1f),
-        green = (0.04f + animatedAccent.green * 0.08f).coerceIn(0f, 1f),
-        blue = (0.02f + animatedAccent.blue * 0.05f).coerceIn(0f, 1f),
+        red = (0.025f + animatedAccent.red * 0.11f).coerceIn(0f, 1f),
+        green = (0.025f + animatedAccent.green * 0.11f).coerceIn(0f, 1f),
+        blue = (0.03f + animatedAccent.blue * 0.11f).coerceIn(0f, 1f),
         alpha = 1f
       )
     } else {
       Color(
         red = (0.94f + animatedAccent.red * 0.04f).coerceIn(0f, 1f),
-        green = (0.97f + animatedAccent.green * 0.02f).coerceIn(0f, 1f),
-        blue = (0.94f + animatedAccent.blue * 0.04f).coerceIn(0f, 1f),
+        green = (0.94f + animatedAccent.green * 0.04f).coerceIn(0f, 1f),
+        blue = (0.95f + animatedAccent.blue * 0.04f).coerceIn(0f, 1f),
         alpha = 1f
       )
     }
@@ -896,22 +926,22 @@ fun DynamicArtworkBackground(
   val baseMid = remember(animatedAccent, isDark) {
     if (isDark) {
       Color(
-        red = (0.03f + animatedAccent.red * 0.04f).coerceIn(0f, 1f),
-        green = (0.06f + animatedAccent.green * 0.06f).coerceIn(0f, 1f),
-        blue = (0.03f + animatedAccent.blue * 0.04f).coerceIn(0f, 1f),
+        red = (0.03f + animatedAccent.red * 0.07f).coerceIn(0f, 1f),
+        green = (0.03f + animatedAccent.green * 0.07f).coerceIn(0f, 1f),
+        blue = (0.035f + animatedAccent.blue * 0.07f).coerceIn(0f, 1f),
         alpha = 1f
       )
     } else {
       Color(
         red = (0.91f + animatedAccent.red * 0.05f).coerceIn(0f, 1f),
-        green = (0.95f + animatedAccent.green * 0.03f).coerceIn(0f, 1f),
-        blue = (0.91f + animatedAccent.blue * 0.05f).coerceIn(0f, 1f),
+        green = (0.91f + animatedAccent.green * 0.05f).coerceIn(0f, 1f),
+        blue = (0.92f + animatedAccent.blue * 0.05f).coerceIn(0f, 1f),
         alpha = 1f
       )
     }
   }
   val baseBottom = remember(isDark) {
-    if (isDark) Color(0xFF020603) else Color(0xFFEDF4EA)
+    if (isDark) Color(0xFF050608) else Color(0xFFF3F4F6)
   }
 
   Box(
@@ -934,15 +964,14 @@ fun DynamicArtworkBackground(
         val topAuraBrush = Brush.radialGradient(
           colors = if (isDark) {
             listOf(
-              animatedAccent.copy(alpha = 0.28f),
-              TuneifyGlassTokens.EmeraldGlow.copy(alpha = 0.16f),
-              Color(0xFF1E5B3A).copy(alpha = 0.08f),
+              animatedAccent.copy(alpha = 0.30f),
+              animatedAccent.copy(alpha = 0.14f),
               Color.Transparent
             )
           } else {
             listOf(
-              animatedAccent.copy(alpha = 0.18f),
-              Color(0xFFC6F53D).copy(alpha = 0.14f),
+              animatedAccent.copy(alpha = 0.20f),
+              animatedAccent.copy(alpha = 0.08f),
               Color.Transparent
             )
           },
@@ -955,13 +984,12 @@ fun DynamicArtworkBackground(
           colors = if (isDark) {
             listOf(
               animatedAccent.copy(alpha = 0.18f),
-              TuneifyGlassTokens.EmeraldGlow.copy(alpha = 0.10f),
+              animatedAccent.copy(alpha = 0.06f),
               Color.Transparent
             )
           } else {
             listOf(
               animatedAccent.copy(alpha = 0.12f),
-              Color(0xFF5AB67B).copy(alpha = 0.08f),
               Color.Transparent
             )
           },
@@ -974,13 +1002,12 @@ fun DynamicArtworkBackground(
           colors = if (isDark) {
             listOf(
               animatedAccent.copy(alpha = 0.15f),
-              Color(0xFF0E3320).copy(alpha = 0.09f),
+              animatedAccent.copy(alpha = 0.05f),
               Color.Transparent
             )
           } else {
             listOf(
               animatedAccent.copy(alpha = 0.10f),
-              Color(0xFFC6F53D).copy(alpha = 0.06f),
               Color.Transparent
             )
           },
@@ -991,7 +1018,7 @@ fun DynamicArtworkBackground(
         // 4. Mid-right ambient glow
         val midRightBrush = Brush.radialGradient(
           colors = listOf(
-            animatedAccent.copy(alpha = 0.20f),
+            animatedAccent.copy(alpha = 0.18f),
             Color.Transparent
           ),
           center = Offset(w * 0.95f, h * 0.65f),
@@ -1001,9 +1028,8 @@ fun DynamicArtworkBackground(
         // 5. Bottom glowing organic ribbon under floating navbar (soft, non-glaring)
         val bottomNavAuraBrush = Brush.radialGradient(
           colors = listOf(
-            accentColor.copy(alpha = 0.26f),
-            Color(0xFF8CE82A).copy(alpha = 0.18f),
-            TuneifyGlassTokens.EmeraldGlow.copy(alpha = 0.10f),
+            animatedAccent.copy(alpha = 0.24f),
+            animatedAccent.copy(alpha = 0.10f),
             Color.Transparent
           ),
           center = Offset(w * 0.50f, h * 0.94f),
@@ -1020,8 +1046,8 @@ fun DynamicArtworkBackground(
 
         val waveBrush = Brush.verticalGradient(
           colors = listOf(
-            accentColor.copy(alpha = 0.18f),
-            Color(0xFF1E5B3A).copy(alpha = 0.15f),
+            animatedAccent.copy(alpha = 0.18f),
+            animatedAccent.copy(alpha = 0.08f),
             Color.Transparent
           ),
           startY = h * 0.84f,
