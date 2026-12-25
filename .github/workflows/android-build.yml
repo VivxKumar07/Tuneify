@@ -39,7 +39,7 @@ jobs:
       run: |
         if [ -n "$KEYSTORE_BASE64" ]; then
           echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
-        else
+        elif [ ! -f keystore.jks ]; then
           keytool -genkeypair \
             -keystore keystore.jks \
             -storepass tuneify123 \
@@ -49,6 +49,8 @@ jobs:
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000
+        else
+          echo "Using existing keystore.jks"
         fi
 
     - name: Build Universal FOSS Release APK
