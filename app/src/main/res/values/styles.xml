@@ -6,20 +6,21 @@
         <item name="android:windowMinWidthMinor">100%</item>
         <item name="android:windowMinWidthMajor">100%</item>
         <item name="android:windowNoTitle">true</item>
-        <!-- Brand near-black: kills the white cold-start flash before Compose draws. -->
-        <item name="android:windowBackground">#07120C</item>
+        <!-- Charcoal near-black matching the app canvas: kills any cold-start flash. -->
+        <item name="android:windowBackground">#050506</item>
         <item name="android:enforceNavigationBarContrast" tools:ignore="NewApi">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
     <!--
-      Splash / cold-start theme. The system (or the androidx core-splashscreen compat path on older
-      releases) shows the brand mark on the near-black canvas, then hands over to Theme.echomusic.
+      Splash / cold-start theme: minimal blank charcoal frame with zero icon/delay so the app
+      hands off immediately to TuneifyIntroOverlay.
     -->
     <style name="Theme.echomusic.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#07120C</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_tuneify_launcher_fg</item>
+        <item name="windowSplashScreenBackground">#050506</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
         <item name="postSplashScreenTheme">@style/Theme.echomusic</item>
     </style>
 

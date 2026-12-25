@@ -174,25 +174,26 @@ fun UpdateAvailableDialog(
     onDismissRequest = { if (!isDownloading) onDismiss() },
     properties = DialogProperties(dismissOnBackPress = !isDownloading, dismissOnClickOutside = !isDownloading)
   ) {
+    val crimson = Color(0xFFFF3358)
     Surface(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 8.dp),
-      shape = RoundedCornerShape(26.dp),
-      color = Color(0xFA111A13),
+        .padding(horizontal = 6.dp),
+      shape = RoundedCornerShape(28.dp),
+      color = Color(0xFF101014),
       border = androidx.compose.foundation.BorderStroke(
         1.dp,
-        TuneifyGlassTokens.VoltLime.copy(alpha = 0.35f)
+        Color(0x22FFFFFF)
       ),
-      tonalElevation = 8.dp
+      tonalElevation = 0.dp
     ) {
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+          .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
       ) {
-        // Header
+        // Header with Tuneify emblem + close button
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
@@ -200,38 +201,103 @@ fun UpdateAvailableDialog(
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
           ) {
             Box(
               modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(TuneifyGlassTokens.VoltLime.copy(alpha = 0.15f))
-                .border(0.75.dp, TuneifyGlassTokens.VoltLime.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
+                .size(46.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF180A0E))
+                .border(1.dp, crimson.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
               contentAlignment = Alignment.Center
             ) {
-              Icon(
-                painter = painterResource(R.drawable.update),
-                contentDescription = null,
-                tint = TuneifyGlassTokens.VoltLime,
-                modifier = Modifier.size(20.dp)
-              )
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+              ) {
+                listOf(8.dp, 14.dp, 22.dp, 14.dp, 8.dp).forEachIndexed { idx, h ->
+                  Box(
+                    modifier = Modifier
+                      .width(2.5.dp)
+                      .height(h)
+                      .clip(RoundedCornerShape(2.dp))
+                      .background(if (idx == 2) crimson else Color.White)
+                  )
+                }
+              }
             }
 
             Column {
               Text(
-                text = "Update Available",
+                text = "New Update Available",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
               )
               Text(
-                text = "Tuneify $version",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = TuneifyGlassTokens.VoltLime
+                text = "A fresh release of Tuneify is ready",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF9A9AA2)
               )
             }
+          }
+          if (!isDownloading) {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+              Icon(
+                painter = painterResource(R.drawable.close),
+                contentDescription = "Close",
+                tint = Color(0xFF9A9AA2),
+                modifier = Modifier.size(18.dp)
+              )
+            }
+          }
+        }
+
+        // Version transition pill bar
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF16161B))
+            .border(0.8.dp, Color(0x16FFFFFF), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Box(
+            modifier = Modifier
+              .clip(RoundedCornerShape(999.dp))
+              .background(Color(0xFF232329))
+              .padding(horizontal = 12.dp, vertical = 4.dp)
+          ) {
+            Text(
+              text = "v${echo.music.iad1tya.BuildConfig.VERSION_NAME}",
+              color = Color(0xFFA0A0A8),
+              fontSize = 12.sp,
+              fontWeight = FontWeight.SemiBold
+            )
+          }
+          Spacer(Modifier.width(12.dp))
+          Icon(
+            painter = painterResource(R.drawable.navigate_next),
+            contentDescription = null,
+            tint = crimson,
+            modifier = Modifier.size(18.dp)
+          )
+          Spacer(Modifier.width(12.dp))
+          Box(
+            modifier = Modifier
+              .clip(RoundedCornerShape(999.dp))
+              .background(crimson.copy(alpha = 0.18f))
+              .border(1.dp, crimson.copy(alpha = 0.50f), RoundedCornerShape(999.dp))
+              .padding(horizontal = 12.dp, vertical = 4.dp)
+          ) {
+            Text(
+              text = if (version.startsWith("v")) version else "v$version",
+              color = Color(0xFFFF6B84),
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Bold
+            )
           }
         }
 
@@ -242,65 +308,68 @@ fun UpdateAvailableDialog(
           } else if (!description.isNullOrBlank()) {
             parseMarkdownToSections(description)
           } else {
-            Pair("New performance improvements, UI enhancements, and stability fixes.", emptyList())
+            Pair("Performance improvements, UI refinements, and stability fixes.", emptyList())
           }
         }
 
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 240.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0x25FFFFFF))
-            .border(0.5.dp, Color(0x1FFFFFFF), RoundedCornerShape(16.dp))
-            .padding(14.dp)
-            .verticalScroll(rememberScrollState())
-        ) {
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-              text = "What's New in this Release:",
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.Bold,
-              color = Color.White
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = "WHAT'S NEW",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            color = Color(0xFF9A9AA2),
+            modifier = Modifier.padding(start = 2.dp)
+          )
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(max = 220.dp)
+              .clip(RoundedCornerShape(16.dp))
+              .background(Color(0xFF0A0A0D))
+              .border(0.8.dp, Color(0x16FFFFFF), RoundedCornerShape(16.dp))
+              .padding(14.dp)
+              .verticalScroll(rememberScrollState())
+          ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              if (!effectiveDescription.isNullOrBlank()) {
+                Text(
+                  text = parseSimpleMarkdown(effectiveDescription, crimson),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = Color(0xFFE0E0E5),
+                  lineHeight = 19.sp
+                )
+              }
 
-            if (!effectiveDescription.isNullOrBlank()) {
-              Text(
-                text = parseSimpleMarkdown(effectiveDescription, TuneifyGlassTokens.VoltLime),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFDDDDDD),
-                lineHeight = 18.sp
-              )
-            }
-
-            if (effectiveSections.isNotEmpty()) {
-              effectiveSections.forEach { section ->
-                if (section.title.isNotBlank()) {
-                  Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TuneifyGlassTokens.VoltLime,
-                    modifier = Modifier.padding(top = 4.dp)
-                  )
-                }
-                section.items.forEach { item ->
-                  Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                  ) {
+              if (effectiveSections.isNotEmpty()) {
+                effectiveSections.forEach { section ->
+                  if (section.title.isNotBlank()) {
                     Text(
-                      text = "•",
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = TuneifyGlassTokens.VoltLime,
-                      fontWeight = FontWeight.Bold
+                      text = section.title,
+                      style = MaterialTheme.typography.labelMedium,
+                      fontWeight = FontWeight.Bold,
+                      color = Color.White,
+                      modifier = Modifier.padding(top = 4.dp)
                     )
-                    Text(
-                      text = parseSimpleMarkdown(item.trim(), TuneifyGlassTokens.VoltLime),
-                      style = MaterialTheme.typography.bodySmall,
-                      color = Color(0xFFCCCCCC),
-                      modifier = Modifier.weight(1f)
-                    )
+                  }
+                  section.items.forEach { item ->
+                    Row(
+                      modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                      horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                      Text(
+                        text = "•",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = crimson,
+                        fontWeight = FontWeight.Bold
+                      )
+                      Text(
+                        text = parseSimpleMarkdown(item.trim(), crimson),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFC8C8CE),
+                        modifier = Modifier.weight(1f)
+                      )
+                    }
                   }
                 }
               }
@@ -312,7 +381,7 @@ fun UpdateAvailableDialog(
         if (isDownloading) {
           Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
           ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -320,15 +389,15 @@ fun UpdateAvailableDialog(
               verticalAlignment = Alignment.CenterVertically
             ) {
               Text(
-                text = "Downloading Tuneify update...",
+                text = "Downloading update…",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.8f)
+                color = Color(0xFFD0D0D6)
               )
               Text(
                 text = "${(downloadProgress * 100).toInt()}%",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = TuneifyGlassTokens.VoltLime
+                color = crimson
               )
             }
 
@@ -336,39 +405,42 @@ fun UpdateAvailableDialog(
               progress = { downloadProgress },
               modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
-              color = TuneifyGlassTokens.VoltLime,
-              trackColor = Color(0x33FFFFFF)
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+              color = crimson,
+              trackColor = Color(0xFF232329)
             )
           }
         } else if (downloadError != null) {
           Text(
             text = downloadError ?: "",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error
+            color = Color(0xFFFF6B84)
           )
         }
 
-        // Actions
+        // Full-width pill action buttons
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.End
+          horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
           if (!isDownloading) {
-            TextButton(
+            Button(
               onClick = onDismiss,
-              shape = RoundedCornerShape(12.dp)
+              modifier = Modifier.weight(1f).height(46.dp),
+              shape = RoundedCornerShape(23.dp),
+              colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF222228),
+                contentColor = Color.White
+              )
             ) {
               Text(
-                text = "Next time",
-                color = Color.White.copy(alpha = 0.7f),
-                fontWeight = FontWeight.Medium
+                text = "Later",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
               )
             }
-
-            Spacer(modifier = Modifier.width(8.dp))
           }
 
           Button(
@@ -380,19 +452,23 @@ fun UpdateAvailableDialog(
               }
             },
             enabled = !isDownloading,
-            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.weight(if (isDownloading) 1f else 1.4f).height(46.dp),
+            shape = RoundedCornerShape(23.dp),
             colors = ButtonDefaults.buttonColors(
-              containerColor = TuneifyGlassTokens.VoltLime,
-              contentColor = Color.Black
+              containerColor = Color.White,
+              contentColor = Color.Black,
+              disabledContainerColor = Color(0xFF2A2A32),
+              disabledContentColor = Color(0xFFA0A0A8)
             )
           ) {
             Text(
               text = when {
-                isDownloading -> "Downloading..."
+                isDownloading -> "Downloading…"
                 isDownloaded -> "Install Now"
-                else -> "Update"
+                else -> "Update Now"
               },
-              fontWeight = FontWeight.Bold
+              fontWeight = FontWeight.Bold,
+              fontSize = 14.sp
             )
           }
         }

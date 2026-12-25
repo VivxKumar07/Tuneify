@@ -271,7 +271,7 @@ fun OnlineSearchResult(
                     playerConnection.togglePlayPause()
                   } else {
                     playerConnection.playQueue(
-                      YouTubeQueue(WatchEndpoint(videoId = item.id), item.toMediaMetadata())
+                      YouTubeQueue.radio(item.toMediaMetadata())
                     )
                   }
                 }
@@ -438,20 +438,347 @@ fun OnlineSearchResult(
             modifier = Modifier.fillMaxWidth()
           )
 
+          val summariesForAll = searchSummary?.summaries.orEmpty()
+          val allItemsForAll = remember(summariesForAll) { summariesForAll.flatMap { it.items } }
+          val topResultForAll = remember(summariesForAll, allItemsForAll) {
+            val topSection = summariesForAll.firstOrNull {
+              it.title.contains("Top", ignoreCase = true)
+            }?.items?.firstOrNull()
+            if (topSection is SongItem) topSection
+            else allItemsForAll.firstOrNull { it is SongItem } ?: topSection ?: allItemsForAll.firstOrNull()
+          }
+          val moreFromYouTubeForAll = remember(summariesForAll, allItemsForAll, topResultForAll) {
+            if (topResultForAll == null) emptyList()
+            else allItemsForAll.filter { cand ->
+              if (cand.id == topResultForAll.id) return@filter false
+              val t = cand.title.lowercase()
+              val isRemixOrCommunity = t.contains("slowed") || t.contains("reverb") ||
+                t.contains("remix") || t.contains("lofi") || t.contains("lo-fi") ||
+                t.contains("sped up") || t.contains("8d") || t.contains("mashup") ||
+                t.contains("cover") || t.contains("edit") || t.contains("status")
+              val isVideo = summariesForAll.any { s ->
+                s.title.contains("video", ignoreCase = true) && s.items.any { it.id == cand.id }
+              }
+              (cand is SongItem && isRemixOrCommunity) || isVideo
+            }.distinctBy { it.id }.take(3)
+          }
+          val hiddenIdsForAll = remember(topResultForAll, moreFromYouTubeForAll) {
+            buildSet {
+              topResultForAll?.id?.let(::add)
+              moreFromYouTubeForAll.forEach { add(it.id) }
+            }
+          }
+
           LazyColumn(
             state = lazyListState,
             contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
             modifier = Modifier.fillMaxWidth()
           ) {
             if (searchFilter == null) {
-              searchSummary?.summaries?.forEach { summary ->
-                item { NavigationTitle(summary.title) }
+              val summaries = summariesForAll
+              val topResult = topResultForAll
+              val moreFromYouTube = moreFromYouTubeForAll
+              val hiddenIds = hiddenIdsForAll
+
+              if (topResult != null) {
+                item(key = "yt_top_result_card_${topResult.id}") {
+                  val cardShape = RoundedCornerShape(20.dp)
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(horizontal = 16.dp, vertical = 8.dp)
+                      .clip(cardShape)
+                      .background(Color(0xFF141417), cardShape)
+                      .border(1.dp, Color(0x18FFFFFF), cardShape)
+                      .padding(16.dp)
+                      .animateItem()
+                  ) {
+                    // Header row: square art + title/subtitle + overflow menu
+                    Row(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .combinedClickable(
+                          onClick = {
+                            when (topResult) {
+                              is SongItem -> playerConnection.playQueue(
+                                YouTubeQueue.radio(topResult.toMediaMetadata())
+                              )
+                              is AlbumItem -> navController.navigate("album/${topResult.id}")
+                              is ArtistItem -> navController.navigate("artist/${topResult.id}")
+                              is PlaylistItem -> navController.navigate("online_playlist/${topResult.id}")
+                            }
+                          },
+                          onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuState.show {
+                              when (topResult) {
+                                is SongItem -> YouTubeSongMenu(song = topResult, navController = navController, onDismiss = menuState::dismiss)
+                                is AlbumItem -> YouTubeAlbumMenu(albumItem = topResult, navController = navController, onDismiss = menuState::dismiss)
+                                is ArtistItem -> YouTubeArtistMenu(artist = topResult, onDismiss = menuState::dismiss)
+                                is PlaylistItem -> YouTubePlaylistMenu(playlist = topResult, coroutineScope = coroutineScope, onDismiss = menuState::dismiss)
+                              }
+                            }
+                          }
+                        ),
+                      verticalAlignment = Alignment.CenterVertically
+                    ) {
+                      AsyncImage(
+                        model = topResult.thumbnail,
+                        contentDescription = topResult.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                          .size(64.dp)
+                          .clip(RoundedCornerShape(if (topResult is ArtistItem) 32.dp else 10.dp))
+                          .background(Color(0xFF222226))
+                      )
+                      Spacer(Modifier.width(14.dp))
+                      Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                          text = topResult.title,
+                          color = Color.White,
+                          fontSize = 18.sp,
+                          fontWeight = FontWeight.Bold,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        val typeLabel = when (topResult) {
+                          is SongItem -> "Song • ${topResult.artists.joinToString { it.name }}"
+                          is AlbumItem -> "Album • ${topResult.artists?.joinToString { it.name }.orEmpty()}"
+                          is ArtistItem -> "Artist"
+                          is PlaylistItem -> "Playlist • ${topResult.author?.name.orEmpty()}"
+                        }
+                        Text(
+                          text = typeLabel,
+                          color = Color(0xFFA0A0A8),
+                          fontSize = 13.sp,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis
+                        )
+                      }
+                      IconButton(onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuState.show {
+                          when (topResult) {
+                            is SongItem -> YouTubeSongMenu(song = topResult, navController = navController, onDismiss = menuState::dismiss)
+                            is AlbumItem -> YouTubeAlbumMenu(albumItem = topResult, navController = navController, onDismiss = menuState::dismiss)
+                            is ArtistItem -> YouTubeArtistMenu(artist = topResult, onDismiss = menuState::dismiss)
+                            is PlaylistItem -> YouTubePlaylistMenu(playlist = topResult, coroutineScope = coroutineScope, onDismiss = menuState::dismiss)
+                          }
+                        }
+                      }) {
+                        Icon(
+                          painter = painterResource(R.drawable.more_vert),
+                          contentDescription = null,
+                          tint = Color(0xFFA0A0A8),
+                          modifier = Modifier.size(20.dp)
+                        )
+                      }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Side-by-side white Play pill + dark Save/Explore pill (matching YT Music)
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+                    ) {
+                      Row(
+                        modifier = Modifier
+                          .weight(1f)
+                          .height(42.dp)
+                          .clip(RoundedCornerShape(21.dp))
+                          .background(Color.White)
+                          .combinedClickable(
+                            onClick = {
+                              when (topResult) {
+                                is SongItem -> playerConnection.playQueue(
+                                  YouTubeQueue.radio(topResult.toMediaMetadata())
+                                )
+                                is AlbumItem -> navController.navigate("album/${topResult.id}")
+                                is ArtistItem -> navController.navigate("artist/${topResult.id}")
+                                is PlaylistItem -> navController.navigate("online_playlist/${topResult.id}")
+                              }
+                            }
+                          ),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                      ) {
+                        Icon(
+                          painter = painterResource(R.drawable.play),
+                          contentDescription = null,
+                          tint = Color.Black,
+                          modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Play", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                      }
+
+                      Row(
+                        modifier = Modifier
+                          .weight(1f)
+                          .height(42.dp)
+                          .clip(RoundedCornerShape(21.dp))
+                          .background(Color(0xFF26262B))
+                          .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(21.dp))
+                          .combinedClickable(
+                            onClick = {
+                              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                              menuState.show {
+                                when (topResult) {
+                                  is SongItem -> YouTubeSongMenu(song = topResult, navController = navController, onDismiss = menuState::dismiss)
+                                  is AlbumItem -> YouTubeAlbumMenu(albumItem = topResult, navController = navController, onDismiss = menuState::dismiss)
+                                  is ArtistItem -> YouTubeArtistMenu(artist = topResult, onDismiss = menuState::dismiss)
+                                  is PlaylistItem -> YouTubePlaylistMenu(playlist = topResult, coroutineScope = coroutineScope, onDismiss = menuState::dismiss)
+                                }
+                              }
+                            }
+                          ),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                      ) {
+                        Icon(
+                          painter = painterResource(R.drawable.playlist_add),
+                          contentDescription = null,
+                          tint = Color.White,
+                          modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Save", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                      }
+                    }
+
+                    // Nested "MORE FROM YOUTUBE" variants section
+                    if (moreFromYouTube.isNotEmpty()) {
+                      Spacer(Modifier.height(14.dp))
+                      Box(
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .height(0.8.dp)
+                          .background(Color(0x1AFFFFFF))
+                      )
+                      Spacer(Modifier.height(12.dp))
+                      Text(
+                        text = "MORE FROM YOUTUBE",
+                        color = Color(0xFF9A9AA2),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                      )
+                      moreFromYouTube.forEach { vid ->
+                        val low = vid.title.lowercase()
+                        val badge = when {
+                          low.contains("remix") || low.contains("slowed") || low.contains("reverb") ||
+                            low.contains("lofi") || low.contains("lo-fi") || low.contains("sped up") ||
+                            low.contains("8d") || low.contains("mashup") -> "REMIX"
+                          low.contains("live") || low.contains("unplugged") -> "LIVE"
+                          low.contains("cover") -> "COVER"
+                          else -> "VIDEO"
+                        }
+                        Row(
+                          modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .combinedClickable(
+                              onClick = {
+                                if (vid is SongItem) {
+                                  playerConnection.playQueue(
+                                    YouTubeQueue.radio(vid.toMediaMetadata())
+                                  )
+                                }
+                              },
+                              onLongClick = {
+                                if (vid is SongItem) {
+                                  menuState.show {
+                                    YouTubeSongMenu(song = vid, navController = navController, onDismiss = menuState::dismiss)
+                                  }
+                                }
+                              }
+                            )
+                            .padding(vertical = 6.dp),
+                          verticalAlignment = Alignment.CenterVertically
+                        ) {
+                          AsyncImage(
+                            model = vid.thumbnail,
+                            contentDescription = vid.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                              .width(72.dp)
+                              .height(40.dp)
+                              .clip(RoundedCornerShape(6.dp))
+                              .background(Color(0xFF222226))
+                          )
+                          Spacer(Modifier.width(12.dp))
+                          Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                              text = vid.title,
+                              color = Color.White,
+                              fontSize = 13.5.sp,
+                              fontWeight = FontWeight.Medium,
+                              maxLines = 1,
+                              overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                              Box(
+                                modifier = Modifier
+                                  .clip(RoundedCornerShape(3.dp))
+                                  .background(Color(0xFF2B2B30))
+                                  .padding(horizontal = 5.dp, vertical = 1.dp)
+                              ) {
+                                Text(
+                                  text = badge,
+                                  color = Color(0xFFD0D0D6),
+                                  fontSize = 9.5.sp,
+                                  fontWeight = FontWeight.Bold
+                                )
+                              }
+                              Spacer(Modifier.width(6.dp))
+                              val meta = (vid as? SongItem)?.artists?.joinToString { it.name }.orEmpty()
+                              Text(
+                                text = meta,
+                                color = Color(0xFF9A9AA2),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                              )
+                            }
+                          }
+                          IconButton(onClick = {
+                            if (vid is SongItem) {
+                              menuState.show {
+                                YouTubeSongMenu(song = vid, navController = navController, onDismiss = menuState::dismiss)
+                              }
+                            }
+                          }) {
+                            Icon(
+                              painter = painterResource(R.drawable.more_vert),
+                              contentDescription = null,
+                              tint = Color(0xFF9A9AA2),
+                              modifier = Modifier.size(18.dp)
+                            )
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
+              summaries.forEach { summary ->
+                val visibleItems = summary.items.filterNot { it.id in hiddenIds }
+                if (visibleItems.isEmpty()) return@forEach
+                if (!summary.title.contains("Top", ignoreCase = true)) {
+                  item { NavigationTitle(summary.title) }
+                }
 
                 itemsIndexed(
-                  items = summary.items,
+                  items = visibleItems,
                   key = { index, item -> "${summary.title}/${item.id}/$index" },
                 ) { index, item ->
-                  ytItemContent(item, index, summary.items.size)
+                  ytItemContent(item, index, visibleItems.size)
                 }
               }
 

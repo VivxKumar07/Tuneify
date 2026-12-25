@@ -330,7 +330,7 @@ constructor(
         val forgotten =
           database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).take(8)
 
-        val recentSong = database.events().first().firstOrNull()?.song
+        val recentSong = database.recentEvents(1).first().firstOrNull()?.song
         val ytSimilarSongs = mutableListOf<Song>()
 
         if (recentSong != null) {
@@ -365,7 +365,7 @@ constructor(
             }
       }
       QuickPicks.LAST_LISTEN -> {
-        val song = database.events().first().firstOrNull()?.song
+        val song = database.recentEvents(1).first().firstOrNull()?.song
         if (song != null && database.hasRelatedSongs(song.id)) {
           quickPicks.value =
             database
@@ -515,7 +515,7 @@ constructor(
   private suspend fun loadMadeForYou() {
     val hideExplicit = context.dataStore.get(HideExplicitKey, false)
     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-    val recentSong = database.events().first().firstOrNull()?.song
+    val recentSong = database.recentEvents(1).first().firstOrNull()?.song
       ?: database.mostPlayedSongs(System.currentTimeMillis() - 86400000L * 30, limit = 1).first().firstOrNull()
       ?: return
     val endpoint = YouTube.next(WatchEndpoint(videoId = recentSong.id)).getOrNull()?.relatedEndpoint ?: return
@@ -662,54 +662,60 @@ constructor(
     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
     val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
 
-    coroutineScope {
-      launch(Dispatchers.IO) { getDailyDiscover() }
-      launch(Dispatchers.IO) { getCommunityPlaylists() }
-      launch(Dispatchers.IO) { loadSimilarRecommendations() }
-      launch(Dispatchers.IO) { loadMadeForYou() }
-      launch(Dispatchers.IO) {
-        YouTube.home()
-          .onSuccess { page ->
-            homePage.value =
-              page.copy(
-                sections =
-                  page.sections.mapNotNull { section ->
-                    val filteredItems =
-                      section.items
-                        .filterExplicit(hideExplicit)
-                        .filterVideoSongs(hideVideoSongs)
-                        .filterYoutubeShorts(hideYoutubeShorts)
-                        .filter { !PremiumContentFilter.isBlocked(it) }
-                    if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
-                  }
-              )
-          }
-          .onFailure { reportException(it) }
+    // Primary home feed loads first so the user sees content immediately.
+    YouTube.home()
+      .onSuccess { page ->
+        homePage.value =
+          page.copy(
+            sections =
+              page.sections.mapNotNull { section ->
+                val filteredItems =
+                  section.items
+                    .filterExplicit(hideExplicit)
+                    .filterVideoSongs(hideVideoSongs)
+                    .filterYoutubeShorts(hideYoutubeShorts)
+                    .filter { !PremiumContentFilter.isBlocked(it) }
+                if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+              }
+          )
       }
-      launch(Dispatchers.IO) {
-        YouTube.explore()
-          .onSuccess { page ->
-            explorePage.value =
-              page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit).filterPremiumHomeContent())
-          }
-          .onFailure { reportException(it) }
-      }
-      if (YouTube.cookie != null) {
-        launch(Dispatchers.IO) { loadAccountPlaylists() }
-      }
-    }
+      .onFailure { reportException(it) }
 
-    allYtItems.value =
-      similarRecommendations.value?.flatMap { it.items }.orEmpty() +
-        homePage.value?.sections?.flatMap { it.items }.orEmpty()
+    isLoading.value = false
+
+    // Secondary rails populate progressively in the background without blocking initial load.
+    viewModelScope.launch(Dispatchers.IO) {
+      coroutineScope {
+        launch(Dispatchers.IO) {
+          YouTube.explore()
+            .onSuccess { page ->
+              explorePage.value =
+                page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit).filterPremiumHomeContent())
+            }
+            .onFailure { reportException(it) }
+        }
+        if (YouTube.cookie != null) {
+          launch(Dispatchers.IO) { loadAccountPlaylists() }
+        }
+        launch(Dispatchers.IO) { loadMadeForYou() }
+        launch(Dispatchers.IO) { getDailyDiscover() }
+        launch(Dispatchers.IO) { loadSimilarRecommendations() }
+        launch(Dispatchers.IO) { getCommunityPlaylists() }
+      }
+
+      allYtItems.value =
+        similarRecommendations.value?.flatMap { it.items }.orEmpty() +
+          homePage.value?.sections?.flatMap { it.items }.orEmpty()
+    }
   }
 
   private suspend fun load() {
     isLoading.value = true
 
-    loadLocalDataPhase()
-
-    loadNetworkDataPhase()
+    coroutineScope {
+      launch(Dispatchers.IO) { loadLocalDataPhase() }
+      launch(Dispatchers.IO) { loadNetworkDataPhase() }
+    }
 
     isLoading.value = false
   }

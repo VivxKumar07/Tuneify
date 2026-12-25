@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -200,19 +202,122 @@ fun HistoryScreen(
 
   val lazyListState = rememberLazyListState()
 
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val headerBgColor = if (isDark) Color(0xFF000000) else Color(0xFFF7F7F8)
+
   DynamicArtworkBackground {
-  Box(Modifier.fillMaxSize()) {
-    LazyColumn(
-      state = lazyListState,
-      contentPadding =
-        LocalPlayerAwareWindowInsets.current
-          .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-          .asPaddingValues(),
-      modifier =
-        Modifier.windowInsetsPadding(
-          LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top)
-        )
-    ) {
+    Column(Modifier.fillMaxSize()) {
+      TopAppBar(
+        colors =
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent
+          ),
+        title = {
+          if (inSelectMode) {
+            Text(pluralStringResource(R.plurals.n_selected, selection.size, selection.size))
+          } else if (isSearching) {
+            TextField(
+              value = query,
+              onValueChange = { query = it },
+              placeholder = {
+                Text(
+                  text = stringResource(R.string.search),
+                  style = MaterialTheme.typography.titleLarge
+                )
+              },
+              singleLine = true,
+              textStyle = MaterialTheme.typography.titleLarge,
+              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+              colors =
+                TextFieldDefaults.colors(
+                  focusedContainerColor = Color.Transparent,
+                  unfocusedContainerColor = Color.Transparent,
+                  focusedIndicatorColor = Color.Transparent,
+                  unfocusedIndicatorColor = Color.Transparent,
+                  disabledIndicatorColor = Color.Transparent,
+                ),
+              modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+            )
+          } else {
+            Text(stringResource(R.string.history))
+          }
+        },
+        navigationIcon = {
+          if (inSelectMode) {
+            IconButton(onClick = onExitSelectionMode) {
+              Icon(
+                painter = painterResource(R.drawable.close),
+                contentDescription = null,
+              )
+            }
+          } else {
+            IconButton(
+              onClick = {
+                if (isSearching) {
+                  isSearching = false
+                  query = TextFieldValue()
+                } else {
+                  navController.navigateUp()
+                }
+              },
+              onLongClick = {
+                if (!isSearching) {
+                  navController.backToMain()
+                }
+              }
+            ) {
+              Icon(painter = painterResource(R.drawable.arrow_back), contentDescription = null)
+            }
+          }
+        },
+        actions = {
+          if (inSelectMode) {
+            Checkbox(
+              checked = selection.size == allEvents.size && selection.isNotEmpty(),
+              onCheckedChange = {
+                if (selection.size == allEvents.size) {
+                  selection.clear()
+                } else {
+                  selection.clear()
+                  selection.addAll(allEvents.map { it.event.id })
+                }
+              }
+            )
+            IconButton(
+              enabled = selection.isNotEmpty(),
+              onClick = {
+                menuState.show {
+                  SelectionMediaMetadataMenu(
+                    songSelection =
+                      selection.mapNotNull { eventId ->
+                        allEvents.find { it.event.id == eventId }?.song?.toMediaItem()?.metadata
+                      },
+                    onDismiss = menuState::dismiss,
+                    clearAction = onExitSelectionMode,
+                    currentItems = emptyList()
+                  )
+                }
+              }
+            ) {
+              Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
+            }
+          } else if (!isSearching) {
+            IconButton(onClick = { isSearching = true }) {
+              Icon(painter = painterResource(R.drawable.search), contentDescription = null)
+            }
+          }
+        }
+      )
+
+      Box(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(
+          state = lazyListState,
+          contentPadding =
+            LocalPlayerAwareWindowInsets.current
+              .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+              .asPaddingValues(),
+          modifier = Modifier.fillMaxSize()
+        ) {
       item(key = "chips_row") {
         ChipsRow(
           chips =
@@ -239,7 +344,7 @@ fun HistoryScreen(
           stickyHeader {
             NavigationTitle(
               title = section.title,
-              modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+              modifier = Modifier.fillMaxWidth().background(headerBgColor)
             )
           }
 
@@ -298,7 +403,7 @@ fun HistoryScreen(
           stickyHeader {
             NavigationTitle(
               title = dateAgoToString(dateAgo),
-              modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+              modifier = Modifier.fillMaxWidth().background(headerBgColor)
             )
           }
 
@@ -407,108 +512,7 @@ fun HistoryScreen(
         }
       }
     )
-  }
-
-  TopAppBar(
-    colors =
-      TopAppBarDefaults.topAppBarColors(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent
-      ),
-    title = {
-      if (inSelectMode) {
-        Text(pluralStringResource(R.plurals.n_selected, selection.size, selection.size))
-      } else if (isSearching) {
-        TextField(
-          value = query,
-          onValueChange = { query = it },
-          placeholder = {
-            Text(
-              text = stringResource(R.string.search),
-              style = MaterialTheme.typography.titleLarge
-            )
-          },
-          singleLine = true,
-          textStyle = MaterialTheme.typography.titleLarge,
-          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-          colors =
-            TextFieldDefaults.colors(
-              focusedContainerColor = Color.Transparent,
-              unfocusedContainerColor = Color.Transparent,
-              focusedIndicatorColor = Color.Transparent,
-              unfocusedIndicatorColor = Color.Transparent,
-              disabledIndicatorColor = Color.Transparent,
-            ),
-          modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
-        )
-      } else {
-        Text(stringResource(R.string.history))
-      }
-    },
-    navigationIcon = {
-      if (inSelectMode) {
-        IconButton(onClick = onExitSelectionMode) {
-          Icon(
-            painter = painterResource(R.drawable.close),
-            contentDescription = null,
-          )
-        }
-      } else {
-        IconButton(
-          onClick = {
-            if (isSearching) {
-              isSearching = false
-              query = TextFieldValue()
-            } else {
-              navController.navigateUp()
-            }
-          },
-          onLongClick = {
-            if (!isSearching) {
-              navController.backToMain()
-            }
-          }
-        ) {
-          Icon(painter = painterResource(R.drawable.arrow_back), contentDescription = null)
-        }
-      }
-    },
-    actions = {
-      if (inSelectMode) {
-        Checkbox(
-          checked = selection.size == allEvents.size && selection.isNotEmpty(),
-          onCheckedChange = {
-            if (selection.size == allEvents.size) {
-              selection.clear()
-            } else {
-              selection.clear()
-              selection.addAll(allEvents.map { it.event.id })
-            }
-          }
-        )
-        IconButton(
-          enabled = selection.isNotEmpty(),
-          onClick = {
-            menuState.show {
-              SelectionMediaMetadataMenu(
-                songSelection =
-                  selection.mapNotNull { eventId ->
-                    allEvents.find { it.event.id == eventId }?.song?.toMediaItem()?.metadata
-                  },
-                onDismiss = menuState::dismiss,
-                clearAction = onExitSelectionMode,
-                currentItems = emptyList()
-              )
-            }
-          }
-        ) {
-          Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
-        }
-      } else if (!isSearching) {
-        IconButton(onClick = { isSearching = true }) {
-          Icon(painter = painterResource(R.drawable.search), contentDescription = null)
-        }
-      }
     }
-  )
+    }
   }
 }

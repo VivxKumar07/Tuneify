@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
@@ -62,7 +64,11 @@ import echo.music.iad1tya.ui.menu.SongMenu
 import echo.music.iad1tya.utils.listItemShape
 import echo.music.iad1tya.viewmodels.LocalFilter
 import echo.music.iad1tya.viewmodels.LocalSearchViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -77,6 +83,8 @@ fun LocalSearchScreen(
   val context = LocalContext.current
   val keyboardController = LocalSoftwareKeyboardController.current
   val menuState = LocalMenuState.current
+  val database = LocalDatabase.current
+  val coroutineScope = rememberCoroutineScope()
   val playerConnection = LocalPlayerConnection.current ?: return
 
   val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
@@ -208,18 +216,35 @@ fun LocalSearchScreen(
                       if (item.id == mediaMetadata?.id) {
                         playerConnection.togglePlayPause()
                       } else {
-                        val songs =
+                        val matchedSongs =
                           result.map
                             .getOrDefault(LocalFilter.SONG, emptyList())
                             .filterIsInstance<Song>()
-                            .map { it.toMediaItem() }
-                        playerConnection.playQueue(
-                          ListQueue(
-                            title = context.getString(R.string.queue_searched_songs),
-                            items = songs,
-                            startIndex = songs.indexOfFirst { it.mediaId == item.id },
+                        coroutineScope.launch {
+                          val queueSongs =
+                            withContext(Dispatchers.IO) {
+                              val base = matchedSongs.toMutableList()
+                              if (base.size <= 1) {
+                                val fallback =
+                                  database.downloadedSongsByNameAsc().firstOrNull().orEmpty()
+                                    .ifEmpty { database.songsByNameAsc().firstOrNull().orEmpty() }
+                                fallback.forEach { candidate ->
+                                  if (base.none { it.id == candidate.id }) {
+                                    base.add(candidate)
+                                  }
+                                }
+                              }
+                              base.map { it.toMediaItem() }
+                            }
+                          playerConnection.playQueue(
+                            ListQueue(
+                              title = context.getString(R.string.queue_searched_songs),
+                              items = queueSongs,
+                              startIndex =
+                                queueSongs.indexOfFirst { it.mediaId == item.id }.coerceAtLeast(0),
+                            )
                           )
-                        )
+                        }
                       }
                     },
                     onLongClick = {

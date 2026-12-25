@@ -110,7 +110,7 @@ fun SettingsScreen(
           Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top))
         )
         // Reserve the TopAppBar's height.
-        Spacer(Modifier.height(64.dp))
+        Spacer(Modifier.height(72.dp))
         Text(
           text = stringResource(R.string.settings),
           style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
@@ -141,8 +141,8 @@ fun SettingsScreen(
             Icon(
               imageVector = Icons.Rounded.Search,
               contentDescription = stringResource(R.string.search),
-              tint = TuneifyGlassTokens.VoltLime,
-              modifier = Modifier.size(22.dp)
+              tint = Color(0xFFB0B0B8),
+              modifier = Modifier.size(20.dp)
             )
           },
           trailingIcon = {
@@ -159,25 +159,24 @@ fun SettingsScreen(
           shape = CircleShape,
           colors =
             TextFieldDefaults.colors(
-              focusedContainerColor = Color(0x3514261B),
-              unfocusedContainerColor = Color(0x28102015),
+              focusedContainerColor = Color(0xFF161619),
+              unfocusedContainerColor = Color(0xFF0E0E10),
               focusedIndicatorColor = Color.Transparent,
               unfocusedIndicatorColor = Color.Transparent,
               disabledIndicatorColor = Color.Transparent,
               focusedTextColor = Color.White,
               unfocusedTextColor = Color.White,
-              cursorColor = TuneifyGlassTokens.VoltLime
+              cursorColor = Color.White
             ),
           modifier =
             Modifier.fillMaxWidth()
               .padding(bottom = 16.dp)
               .border(
                 width = 1.dp,
-                brush = Brush.linearGradient(
+                brush = Brush.verticalGradient(
                   listOf(
-                    Color(0x55FFFFFF),
-                    Color(0x18FFFFFF),
-                    TuneifyGlassTokens.VoltLime.copy(alpha = 0.35f)
+                    Color(0x28FFFFFF),
+                    Color(0x0DFFFFFF)
                   )
                 ),
                 shape = CircleShape
@@ -208,15 +207,9 @@ fun SettingsScreen(
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == aiLyricsText),
-            iconBackgroundColor = TuneifyTokens.Violet,
-            customIcon = {
-              Text(
-                text = "Ai",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = TuneifyTokens.onAccent(TuneifyTokens.Violet)
-              )
-            },
+            icon = painterResource(R.drawable.ic_ai_hub),
+            tintIcon = false,
+            iconBackgroundColor = Color(0xFF1F1629),
             title = { Text(aiLyricsText) },
             description = { Text(aiLyricsDesc) },
             onClick = { navController.navigate("settings/ai") }
@@ -414,8 +407,6 @@ fun SettingsScreen(
           Material3SettingsItem(
             isHighlighted = (highlightKey == aboutText),
             icon = painterResource(R.drawable.info),
-            iconBackgroundColor = Color(0xFF242424),
-            tintIcon = false,
             title = { Text(aboutText) },
             description = { Text(aboutDesc) },
             onClick = { navController.navigate("settings/about") }
@@ -553,13 +544,13 @@ fun SettingsScreen(
             Icon(
               painterResource(R.drawable.arrow_back),
               contentDescription = null,
-              tint = TuneifyGlassTokens.VoltLime
+              tint = Color.White
             )
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = Color.Transparent,
-          scrolledContainerColor = Color(0xD906140A)
+          scrolledContainerColor = Color(0xE6000000)
         )
       )
     }

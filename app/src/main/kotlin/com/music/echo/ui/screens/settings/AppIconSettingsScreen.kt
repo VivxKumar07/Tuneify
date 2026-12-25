@@ -109,8 +109,8 @@ fun AppIconSettingsScreen(
       listOf(
         AppIconOption(
           AppIconType.DEFAULT,
-          "Midnight",
-          "Lime mark on near-black",
+          "Charcoal",
+          "White bars on charcoal",
           R.mipmap.ic_launcher
         ),
         AppIconOption(

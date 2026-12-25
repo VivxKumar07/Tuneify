@@ -82,7 +82,12 @@ fun ArtistSongsScreen(
   ) {
     LazyColumn(
       state = lazyListState,
-      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().let {
+        androidx.compose.foundation.layout.PaddingValues(
+          top = it.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+          bottom = it.calculateBottomPadding()
+        )
+      },
     ) {
       item(
         key = "header",

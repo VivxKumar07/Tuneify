@@ -63,6 +63,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -158,8 +160,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
@@ -2603,11 +2607,11 @@ fun BottomSheetPlayer(
               }
               .animateContentSize(),
         ) {
-          // Top bar: Down chevron, Video, Flow, Cast
+          // Top bar: Collapse (left), Centered Video | Flow segmented glass switcher, Cast (right)
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 20.dp, vertical = 6.dp)
+              .padding(horizontal = 16.dp, vertical = 8.dp)
               .statusBarsPadding(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -2624,100 +2628,289 @@ fun BottomSheetPlayer(
               )
             }
 
+            // Centered Charcoal Liquid Glass segmented Video / Flow switcher
             Row(
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier
+                .clip(CircleShape)
+                .background(Color(0xCC161619))
+                .border(1.dp, Color(0x22FFFFFF), CircleShape)
+                .padding(3.dp),
+              horizontalArrangement = Arrangement.spacedBy(2.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
-              GlassPill(
-                text = "Video",
-                selected = showVideoMode,
-                onClick = { showVideoMode = !showVideoMode },
-                accentColor = playerAccentColor,
-                modifier = Modifier.height(34.dp)
-              )
-
-              GlassPill(
-                text = "Flow",
-                selected = showFlowOverlay,
-                onClick = { showFlowOverlay = true },
-                accentColor = playerAccentColor,
-                modifier = Modifier.height(34.dp)
-              )
-
-              IconButton(
-                onClick = {
-                  // Cast handler
-                },
-                modifier = Modifier.size(40.dp)
+              val isVideoActive = showVideoMode
+              Row(
+                modifier = Modifier
+                  .clip(CircleShape)
+                  .background(if (isVideoActive) Color.White else Color.Transparent)
+                  .clickable { showVideoMode = !showVideoMode }
+                  .padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
               ) {
                 Icon(
-                  painter = painterResource(if (isCasting) R.drawable.cast_connected else R.drawable.cast),
-                  contentDescription = "Cast",
-                  tint = if (isCasting) playerAccentColor else Color.White,
-                  modifier = Modifier.size(22.dp)
+                  painter = painterResource(R.drawable.play),
+                  contentDescription = "Video",
+                  tint = if (isVideoActive) Color.Black else Color(0xFFD1D1D6),
+                  modifier = Modifier.size(14.dp)
+                )
+                Text(
+                  text = "Video",
+                  color = if (isVideoActive) Color.Black else Color(0xFFD1D1D6),
+                  fontSize = 12.sp,
+                  fontWeight = if (isVideoActive) FontWeight.SemiBold else FontWeight.Medium
                 )
               }
+
+              val isFlowActive = showFlowOverlay
+              Row(
+                modifier = Modifier
+                  .clip(CircleShape)
+                  .background(if (isFlowActive) Color.White else Color.Transparent)
+                  .clickable { showFlowOverlay = true }
+                  .padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.graphic_eq),
+                  contentDescription = "Flow",
+                  tint = if (isFlowActive) Color.Black else Color(0xFFD1D1D6),
+                  modifier = Modifier.size(14.dp)
+                )
+                Text(
+                  text = "Flow",
+                  color = if (isFlowActive) Color.Black else Color(0xFFD1D1D6),
+                  fontSize = 12.sp,
+                  fontWeight = if (isFlowActive) FontWeight.SemiBold else FontWeight.Medium
+                )
+              }
+            }
+
+            IconButton(
+              onClick = {
+                // Cast handler
+              },
+              modifier = Modifier.size(40.dp)
+            ) {
+              Icon(
+                painter = painterResource(if (isCasting) R.drawable.cast_connected else R.drawable.cast),
+                contentDescription = "Cast",
+                tint = if (isCasting) Color.White else Color(0xFFD1D1D6),
+                modifier = Modifier.size(22.dp)
+              )
             }
           }
 
           Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.weight(1f).padding(horizontal = if (showInlineLyrics) 8.dp else 20.dp),
+            modifier = Modifier
+              .weight(1f)
+              .fillMaxWidth()
+              .clipToBounds()
+              .padding(horizontal = if (showInlineLyrics) 8.dp else 12.dp, vertical = 4.dp),
           ) {
             val currentSliderPosition by rememberUpdatedState(sliderPosition)
             val sliderPositionProvider = remember { { currentSliderPosition } }
             val isExpandedProvider = remember(state) { { state.isExpanded } }
+            val swipeThumbnailEnabled by rememberPreference(
+              echo.music.iad1tya.constants.SwipeThumbnailKey,
+              defaultValue = false
+            )
 
             if (showVideoMode && mediaMetadata != null) {
-              var videoStreamUrl by remember(mediaMetadata!!.id) { mutableStateOf<String?>(null) }
+              var videoCandidates by remember(mediaMetadata!!.id) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+              var candidateIndex by remember(mediaMetadata!!.id) { mutableStateOf(0) }
+              var videoLoading by remember(mediaMetadata!!.id) { mutableStateOf(true) }
               var videoError by remember(mediaMetadata!!.id) { mutableStateOf(false) }
 
               LaunchedEffect(mediaMetadata!!.id) {
-                videoStreamUrl = null
+                videoCandidates = emptyList()
+                candidateIndex = 0
+                videoLoading = true
                 videoError = false
-                withContext(Dispatchers.IO) {
-                  val res = YouTube.player(mediaMetadata!!.id, client = YouTubeClient.ANDROID_VR_NO_AUTH).getOrNull()
-                    ?: YouTube.player(mediaMetadata!!.id, client = YouTubeClient.WEB_REMIX).getOrNull()
-                  val url = res?.streamingData?.formats?.firstOrNull { it.width != null && it.url != null }?.url
-                    ?: res?.streamingData?.adaptiveFormats?.firstOrNull { it.mimeType.startsWith("video/") && it.url != null }?.url
-                  if (url != null) {
-                    videoStreamUrl = url
-                  } else {
-                    videoError = true
+                val collected = withContext(Dispatchers.IO) {
+                  val meta = mediaMetadata ?: return@withContext emptyList()
+                  val title = meta.title
+                  val artist = meta.artists.firstOrNull()?.name.orEmpty()
+                  val candidateIds = mutableListOf(meta.id)
+
+                  // Also search for the official music video because many YouTube Music
+                  // tracks are audio-only ATV static art tracks.
+                  if (title.isNotBlank()) {
+                    try {
+                      val searchRes = YouTube.search(
+                        query = "$title $artist official music video".trim(),
+                        filter = YouTube.SearchFilter.FILTER_VIDEO
+                      ).getOrNull()
+                      val firstVid = searchRes?.items?.firstOrNull()?.id
+                      if (!firstVid.isNullOrBlank() && firstVid != meta.id) {
+                        candidateIds.add(firstVid)
+                      }
+                    } catch (_: Exception) {
+                    }
                   }
+
+                  val clients = listOf(
+                    YouTubeClient.ANDROID_VR_1_65_10,
+                    YouTubeClient.ANDROID_VR_1_43_32,
+                    YouTubeClient.VISIONOS,
+                    YouTubeClient.IOS,
+                    YouTubeClient.TVHTML5,
+                    YouTubeClient.ANDROID_NO_SDK,
+                    YouTubeClient.WEB_REMIX
+                  )
+                  val results = mutableListOf<Pair<String, String>>()
+                  val seenUrls = mutableSetOf<String>()
+
+                  fun addCandidate(url: String?, ua: String) {
+                    if (!url.isNullOrBlank() && seenUrls.add(url)) {
+                      results.add(url to ua)
+                    }
+                  }
+
+                  for (targetId in candidateIds) {
+                    for (client in clients) {
+                      val res = try {
+                        YouTube.player(targetId, client = client).getOrNull()
+                      } catch (_: Exception) {
+                        null
+                      } ?: continue
+                      val streamingData = res.streamingData ?: continue
+                      val formats = streamingData.formats.orEmpty()
+                      val adaptiveFormats = streamingData.adaptiveFormats.orEmpty()
+                      val ua = client.userAgent.ifBlank { YouTubeClient.USER_AGENT_WEB }
+
+                      // 1. Progressive muxed MP4 formats (most reliable with ExoPlayer)
+                      formats
+                        .filter { (it.width ?: 0) > 0 && it.mimeType.startsWith("video/mp4") }
+                        .sortedByDescending { (it.height ?: 0).coerceAtMost(720) }
+                        .take(2)
+                        .forEach { fmt ->
+                          val url = fmt.url?.takeIf { it.isNotBlank() }
+                            ?: try {
+                              com.music.innertube.NewPipeExtractor.getStreamUrl(fmt, targetId)
+                            } catch (_: Exception) {
+                              null
+                            }
+                          addCandidate(url, ua)
+                        }
+
+                      // 2. Adaptive video-only H.264 MP4 up to 720p (BackgroundVideoView is muted)
+                      adaptiveFormats
+                        .filter {
+                          (it.width ?: 0) > 0 &&
+                            it.mimeType.startsWith("video/mp4") &&
+                            it.mimeType.contains("avc1", ignoreCase = true)
+                        }
+                        .sortedByDescending { (it.height ?: 0).coerceAtMost(720) }
+                        .take(2)
+                        .forEach { fmt ->
+                          val url = fmt.url?.takeIf { it.isNotBlank() }
+                            ?: try {
+                              com.music.innertube.NewPipeExtractor.getStreamUrl(fmt, targetId)
+                            } catch (_: Exception) {
+                              null
+                            }
+                          addCandidate(url, ua)
+                        }
+
+                      if (results.size >= 4) break
+                    }
+
+                    // 3. Final fallback: NewPipeExtractor muxed MP4 itags (22 = 720p, 18 = 360p)
+                    if (results.isEmpty()) {
+                      val npStreams = try {
+                        com.music.innertube.NewPipeExtractor.newPipePlayer(targetId)
+                      } catch (_: Exception) {
+                        emptyList()
+                      }
+                      addCandidate(
+                        npStreams.firstOrNull { it.first == 22 }?.second,
+                        YouTubeClient.USER_AGENT_WEB
+                      )
+                      addCandidate(
+                        npStreams.firstOrNull { it.first == 18 }?.second,
+                        YouTubeClient.USER_AGENT_WEB
+                      )
+                    }
+                    if (results.isNotEmpty()) break
+                  }
+                  results
+                }
+
+                videoCandidates = collected
+                videoLoading = false
+                if (collected.isEmpty()) {
+                  videoError = true
                 }
               }
+
+              val activeCandidate = videoCandidates.getOrNull(candidateIndex)
 
               Box(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(230.dp)
-                  .clip(RoundedCornerShape(22.dp))
-                  .background(dynamicGlassBase(playerAccentColor))
-                  .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(22.dp)),
+                  .aspectRatio(16f / 9f)
+                  .clip(RoundedCornerShape(16.dp))
+                  .background(Color(0xFF050506))
+                  .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                      listOf(Color(0x28FFFFFF), Color(0x0DFFFFFF))
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                  ),
                 contentAlignment = Alignment.Center
               ) {
-                if (videoStreamUrl != null) {
-                  BackgroundVideoView(
-                    videoUrl = videoStreamUrl!!,
-                    isPlaying = effectiveIsPlaying,
-                    modifier = Modifier.fillMaxSize()
-                  )
-                } else if (videoError) {
-                  Text(
-                    text = "Video stream unavailable for this track",
-                    color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 13.sp
-                  )
+                if (activeCandidate != null && !videoError) {
+                  androidx.compose.runtime.key(activeCandidate.first, activeCandidate.second) {
+                    BackgroundVideoView(
+                      videoUrl = activeCandidate.first,
+                      userAgent = activeCandidate.second,
+                      isPlaying = effectiveIsPlaying,
+                      onError = {
+                        if (candidateIndex + 1 < videoCandidates.size) {
+                          candidateIndex += 1
+                        } else {
+                          videoError = true
+                        }
+                      },
+                      modifier = Modifier.fillMaxSize()
+                    )
+                  }
+                } else if (videoError || !videoLoading) {
+                  Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                  ) {
+                    Icon(
+                      painter = painterResource(R.drawable.slow_motion_video),
+                      contentDescription = null,
+                      tint = Color(0xFF8E8E93),
+                      modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                      text = "Video stream unavailable for this track",
+                      color = Color(0xFF8E8E93),
+                      fontSize = 13.sp
+                    )
+                  }
                 } else {
-                  CircularProgressIndicator(color = playerAccentColor, modifier = Modifier.size(28.dp))
+                  CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(26.dp)
+                  )
                 }
               }
             } else {
               AnimatedContent(
                 targetState = showInlineLyrics,
+                contentAlignment = Alignment.Center,
                 label = "Lyrics",
-                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }
+                transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(260)) },
+                modifier = Modifier.fillMaxSize().clipToBounds()
               ) { showLyrics ->
                 if (showLyrics) {
                   InlineLyricsView(
@@ -2726,6 +2919,7 @@ fun BottomSheetPlayer(
                     positionProvider = { effectivePosition },
                     modifier = Modifier
                       .fillMaxSize()
+                      .clipToBounds()
                       .pointerInput(Unit) {
                         awaitPointerEventScope {
                           while (true) {
@@ -2733,7 +2927,7 @@ fun BottomSheetPlayer(
                             val change = event.changes.firstOrNull() ?: continue
                             val deltaX = change.position.x - change.previousPosition.x
                             val deltaY = change.position.y - change.previousPosition.y
-                            if (deltaX > 20f && deltaX > kotlin.math.abs(deltaY) * 1.2f) {
+                            if (deltaX > 24f && deltaX > kotlin.math.abs(deltaY) * 1.4f) {
                               change.consume()
                               showInlineLyrics = false
                             }
@@ -2742,17 +2936,28 @@ fun BottomSheetPlayer(
                       }
                   )
                 } else {
-                  OrganicArtworkContainer(
-                    thumbnailUrl = mediaMetadata?.thumbnailUrl,
-                    isPlaying = effectiveIsPlaying,
-                    accentColor = playerAccentColor,
-                    onSwipeLeft = {
-                      showInlineLyrics = true
-                    },
-                    modifier = Modifier
-                      .size(315.dp)
-                      .nestedScroll(state.preUpPostDownNestedScrollConnection)
-                  )
+                  Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize().clipToBounds()
+                  ) {
+                    OrganicArtworkContainer(
+                      thumbnailUrl = mediaMetadata?.thumbnailUrl,
+                      isPlaying = effectiveIsPlaying,
+                      accentColor = playerAccentColor,
+                      onSwipeLeft = {
+                        if (swipeThumbnailEnabled) playerConnection.seekToNext()
+                        else showInlineLyrics = true
+                      },
+                      onSwipeRight = {
+                        if (swipeThumbnailEnabled) playerConnection.seekToPrevious()
+                        else showInlineLyrics = true
+                      },
+                      modifier = Modifier
+                        .fillMaxHeight(0.98f)
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                    )
+                  }
                 }
               }
             }
@@ -2830,7 +3035,9 @@ private fun FlowShortsModal(
   val playerConnection = LocalPlayerConnection.current
   val isPlaying by playerConnection?.isPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
 
-  var flowSongs by remember(initialSong.id) {
+  // Lock seed song ID so swiping down to the next track NEVER resets the Flow queue or pagerState!
+  val seedSongId = remember { initialSong.id }
+  var flowSongs by remember {
     mutableStateOf(
       listOf(
         SongItem(
@@ -2846,22 +3053,31 @@ private fun FlowShortsModal(
     )
   }
 
-  LaunchedEffect(initialSong.id) {
+  val pagerState = rememberPagerState(pageCount = { flowSongs.size })
+
+  LaunchedEffect(seedSongId) {
     withContext(Dispatchers.IO) {
-      val nextResult = YouTube.next(WatchEndpoint(videoId = initialSong.id)).getOrNull()
-      val related = nextResult?.items?.filter { it.id != initialSong.id }.orEmpty()
+      val nextResult = YouTube.next(WatchEndpoint(videoId = seedSongId)).getOrNull()
+      val related = nextResult?.items?.filter { it.id != seedSongId }.orEmpty()
       if (related.isNotEmpty()) {
         flowSongs = (flowSongs + related).distinctBy { it.id }
       }
     }
   }
 
-  val pagerState = rememberPagerState(pageCount = { flowSongs.size })
-
   LaunchedEffect(pagerState.currentPage) {
     val target = flowSongs.getOrNull(pagerState.currentPage)
     if (target != null && target.id != playerConnection?.mediaMetadata?.value?.id) {
       onPlaySong(target)
+    }
+    // Infinite scroll: prefetch more related songs when approaching the end of Flow
+    if (target != null && flowSongs.size - pagerState.currentPage <= 3) {
+      withContext(Dispatchers.IO) {
+        val more = YouTube.next(WatchEndpoint(videoId = target.id)).getOrNull()?.items.orEmpty()
+        if (more.isNotEmpty()) {
+          flowSongs = (flowSongs + more).distinctBy { it.id }
+        }
+      }
     }
   }
 
@@ -3036,14 +3252,17 @@ fun InlineLyricsView(
             )
           val lyricsHelper = entryPoint.lyricsHelper()
           val fetchedLyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
-          database.query {
-            upsert(
-              LyricsEntity(
-                mediaMetadata.id,
-                fetchedLyricsWithProvider.lyrics ?: "",
-                fetchedLyricsWithProvider.providerName
+          val fetchedLyrics = fetchedLyricsWithProvider.lyrics
+          if (!fetchedLyrics.isNullOrBlank()) {
+            database.query {
+              upsert(
+                LyricsEntity(
+                  mediaMetadata.id,
+                  fetchedLyrics,
+                  fetchedLyricsWithProvider.providerName
+                )
               )
-            )
+            }
           }
         } catch (e: Exception) {}
       }
@@ -3069,14 +3288,14 @@ fun InlineLyricsView(
       else -> {
         val lyricsContent: @Composable () -> Unit = {
           Lyrics(
-            sliderPositionProvider = positionProvider,
+            sliderPositionProvider = { null },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             showLyrics = showLyrics
           )
         }
         ProvideTextStyle(
           value =
-            MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 26.sp, textAlign = TextAlign.Center)
+            MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 34.sp, textAlign = TextAlign.Center)
         ) {
           lyricsContent()
         }
@@ -3160,7 +3379,9 @@ private fun PlayerMoreMenuButton(
 private fun BackgroundVideoView(
   videoUrl: String,
   isPlaying: Boolean,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  userAgent: String = YouTubeClient.USER_AGENT_WEB,
+  onError: (() -> Unit)? = null
 ) {
   val context = LocalContext.current
   var isVideoReady by remember(videoUrl) { mutableStateOf(false) }
@@ -3175,8 +3396,23 @@ private fun BackgroundVideoView(
     }
   }
 
-  val exoPlayer = remember {
+  val httpDataSourceFactory = remember(userAgent) {
+    DefaultHttpDataSource.Factory()
+      .setUserAgent(userAgent)
+      .setAllowCrossProtocolRedirects(true)
+      .setConnectTimeoutMs(15_000)
+      .setReadTimeoutMs(15_000)
+      .setDefaultRequestProperties(
+        mapOf(
+          "Origin" to "https://www.youtube.com",
+          "Referer" to "https://www.youtube.com/",
+        )
+      )
+  }
+
+  val exoPlayer = remember(httpDataSourceFactory) {
     ExoPlayer.Builder(context)
+      .setMediaSourceFactory(DefaultMediaSourceFactory(httpDataSourceFactory))
       .setTrackSelector(trackSelector)
       .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(20 * 1024 * 1024).build())
       .build()
@@ -3195,6 +3431,8 @@ private fun BackgroundVideoView(
     }
   }
 
+  val currentOnError by rememberUpdatedState(onError)
+
   DisposableEffect(exoPlayer) {
     val listener =
       object : Player.Listener {
@@ -3207,9 +3445,16 @@ private fun BackgroundVideoView(
         override fun onRenderedFirstFrame() {
           isVideoReady = true
         }
+
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+          currentOnError?.invoke()
+        }
       }
     exoPlayer.addListener(listener)
-    onDispose { exoPlayer.removeListener(listener) }
+    onDispose {
+      exoPlayer.removeListener(listener)
+      exoPlayer.release()
+    }
   }
 
   LaunchedEffect(videoUrl) {
@@ -3223,37 +3468,55 @@ private fun BackgroundVideoView(
         .build()
     exoPlayer.setMediaItem(mediaItem)
     exoPlayer.prepare()
+    // Advance to the next candidate if the stream stalls without rendering a frame.
+    kotlinx.coroutines.delay(8_000L)
+    if (!isVideoReady) {
+      currentOnError?.invoke()
+    }
   }
 
   LaunchedEffect(isPlaying) { exoPlayer.playWhenReady = isPlaying }
 
-  DisposableEffect(Unit) { onDispose { exoPlayer.release() } }
-
   val alpha by
     animateFloatAsState(
       targetValue = if (isVideoReady) 1f else 0f,
-      animationSpec = tween(800),
+      animationSpec = tween(500),
       label = "videoAlpha"
     )
 
-  AndroidView(
-    factory = { _ ->
-      aspectRatioFrameLayout.apply {
-        isEnabled = false
-        isClickable = false
-        isFocusable = false
+  Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    AndroidView(
+      factory = { _ ->
+        aspectRatioFrameLayout.apply {
+          isEnabled = false
+          isClickable = false
+          isFocusable = false
 
-        if (childCount == 0) {
-          val textureView =
-            TextureView(context).apply {
-              layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-            }
-          addView(textureView)
-          exoPlayer.setVideoTextureView(textureView)
+          if (childCount == 0) {
+            val textureView =
+              TextureView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+              }
+            addView(textureView)
+            exoPlayer.setVideoTextureView(textureView)
+          }
         }
-      }
-    },
-    modifier = modifier.alpha(alpha)
-  )
+      },
+      update = { frame ->
+        val tv = frame.getChildAt(0) as? TextureView
+        if (tv != null) {
+          exoPlayer.setVideoTextureView(tv)
+        }
+      },
+      modifier = Modifier.fillMaxSize().alpha(alpha)
+    )
+    if (!isVideoReady) {
+      CircularProgressIndicator(
+        color = Color.White,
+        strokeWidth = 2.dp,
+        modifier = Modifier.size(26.dp)
+      )
+    }
+  }
 }
 

@@ -197,9 +197,13 @@ fun CachePlaylistScreen(
   Box(
     modifier = Modifier.fillMaxSize(),
   ) {
+    val baseInsets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
     LazyColumn(
       state = lazyListState,
-      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+      contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        top = baseInsets.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+        bottom = baseInsets.calculateBottomPadding()
+      ),
     ) {
       if (filteredSongs.isEmpty() && !isSearching) {
         item(key = "empty_placeholder") {

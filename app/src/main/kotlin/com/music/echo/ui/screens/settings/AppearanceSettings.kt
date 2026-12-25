@@ -203,7 +203,7 @@ fun AppearanceSettings(
   val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
     rememberEnumPreference(
       MiniPlayerBackgroundStyleKey,
-      defaultValue = PlayerBackgroundStyle.DEFAULT
+      defaultValue = PlayerBackgroundStyle.BLUR
     )
 
   val (defaultOpenTab, onDefaultOpenTabChange) =
@@ -216,7 +216,7 @@ fun AppearanceSettings(
   val (lyricsScroll, onLyricsScrollChange) =
     rememberPreference(LyricsScrollKey, defaultValue = true)
   val (lyricsAnimationStyle, onLyricsAnimationStyleChange) =
-    rememberEnumPreference(LyricsAnimationStyleKey, defaultValue = LyricsAnimationStyle.echomusic_1)
+    rememberEnumPreference(LyricsAnimationStyleKey, defaultValue = LyricsAnimationStyle.APPLE)
   val (lyricsTextSize, onLyricsTextSizeChange) =
     rememberPreference(LyricsTextSizeKey, defaultValue = 24f)
   val (lyricsLineSpacing, onLyricsLineSpacingChange) =
@@ -240,7 +240,9 @@ fun AppearanceSettings(
   val (wavyPlayPause, onWavyPlayPauseChange) =
     rememberPreference(WavyPlayPauseKey, defaultValue = true)
   val (swipeThumbnail, onSwipeThumbnailChange) =
-    rememberPreference(SwipeThumbnailKey, defaultValue = true)
+    rememberPreference(SwipeThumbnailKey, defaultValue = false)
+  val (showTuneiCompanion, onShowTuneiCompanionChange) =
+    rememberPreference(echo.music.iad1tya.ui.component.ShowTuneiCompanionKey, defaultValue = true)
   val (swipeSensitivity, onSwipeSensitivityChange) =
     rememberPreference(SwipeSensitivityKey, defaultValue = 0.73f)
   val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) =
@@ -964,6 +966,56 @@ fun AppearanceSettings(
               title = { Text(stringResource(R.string.theme)) },
               description = { Text(stringResource(R.string.theme_desc)) },
               onClick = { navController.navigate("settings/appearance/theme") }
+            )
+          )
+
+          add(
+            Material3SettingsItem(
+              isHighlighted = (highlightKey == "Ambient album colour"),
+              icon = painterResource(R.drawable.palette),
+              title = { Text("Ambient album colour") },
+              description = { Text("Tint the home background and bottom bar with the playing album's colour") },
+              trailingContent = {
+                Switch(
+                  checked = dynamicTheme,
+                  onCheckedChange = onDynamicThemeChange,
+                  thumbContent = null,
+                  colors = SwitchDefaults.colors(
+                    checkedThumbColor = androidx.compose.ui.graphics.Color(0xFF0A0A0D),
+                    checkedTrackColor = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+                    checkedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                    uncheckedThumbColor = androidx.compose.ui.graphics.Color(0xFF9E9EA6),
+                    uncheckedTrackColor = androidx.compose.ui.graphics.Color(0xFF232329),
+                    uncheckedBorderColor = androidx.compose.ui.graphics.Color(0x28FFFFFF),
+                  )
+                )
+              },
+              onClick = { onDynamicThemeChange(!dynamicTheme) }
+            )
+          )
+
+          add(
+            Material3SettingsItem(
+              isHighlighted = (highlightKey == "Tunei companion"),
+              icon = painterResource(R.drawable.ic_tunei_cat),
+              title = { Text("Tunei companion") },
+              description = { Text("Show the animated pixel cat perched on your mini-player") },
+              trailingContent = {
+                Switch(
+                  checked = showTuneiCompanion,
+                  onCheckedChange = onShowTuneiCompanionChange,
+                  thumbContent = {
+                    Icon(
+                      painter = painterResource(
+                        id = if (showTuneiCompanion) R.drawable.check else R.drawable.close
+                      ),
+                      contentDescription = null,
+                      modifier = Modifier.size(SwitchDefaults.IconSize)
+                    )
+                  }
+                )
+              },
+              onClick = { onShowTuneiCompanionChange(!showTuneiCompanion) }
             )
           )
 

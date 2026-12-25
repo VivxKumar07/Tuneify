@@ -127,7 +127,8 @@ fun PlayerSyncedLyricsView(
         Text(
           text = lineText,
           color = Color.White,
-          fontSize = 18.sp,
+          fontSize = 22.sp,
+          lineHeight = 30.sp,
           fontWeight = FontWeight.Bold,
           textAlign = TextAlign.Left,
           modifier = Modifier.fillMaxWidth()

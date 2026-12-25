@@ -66,7 +66,12 @@ fun AccountScreen(
       GridCells.Adaptive(
         minSize = GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp
       ),
-    contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+    contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().let {
+      androidx.compose.foundation.layout.PaddingValues(
+        top = it.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+        bottom = it.calculateBottomPadding()
+      )
+    },
   ) {
     item(span = { GridItemSpan(maxLineSpan) }) {
       ChipsRow(

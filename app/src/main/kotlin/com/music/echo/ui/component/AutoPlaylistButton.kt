@@ -55,57 +55,53 @@ fun AutoPlaylistButton(
 
   Box(
     modifier = modifier
-      .defaultMinSize(minHeight = 74.dp)
-      .shadow(elevation = 8.dp, shape = shape, ambientColor = Color(0x60000000), spotColor = Color(0x40000000))
+      .defaultMinSize(minHeight = 68.dp)
       .clip(shape)
       .background(
         Brush.linearGradient(
           listOf(
-            Color(0x44224230),
-            Color(0x2812241A),
-            Color(0x200A160F)
+            Color(0xFF1A1A1F),
+            Color(0xFF121216)
           )
         ),
         shape
       )
       .border(
-        width = 1.dp,
+        width = 0.8.dp,
         brush = Brush.linearGradient(
           listOf(
-            Color(0x65FFFFFF),
-            Color(0x18FFFFFF),
-            accent.copy(alpha = 0.40f)
+            Color(0x2EFFFFFF),
+            Color(0x10FFFFFF)
           )
         ),
         shape = shape
       )
       .clickable(onClick = onClick)
-      .padding(horizontal = 14.dp, vertical = 14.dp),
+      .padding(horizontal = 10.dp, vertical = 11.dp),
     contentAlignment = Alignment.CenterStart
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.fillMaxWidth()
     ) {
-      // Vibrant glowing glass circle for the icon
+      // Consistent charcoal glass icon chip
       Box(
         modifier = Modifier
-          .size(40.dp)
-          .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = accent.copy(alpha = 0.4f), spotColor = accent.copy(alpha = 0.3f))
+          .size(34.dp)
           .clip(CircleShape)
-          .background(accent.copy(alpha = 0.22f))
-          .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
+          .background(accent.copy(alpha = 0.16f))
+          .border(0.8.dp, accent.copy(alpha = 0.35f), CircleShape),
         contentAlignment = Alignment.Center
       ) {
         Icon(
           painter = painterResource(id = icon),
           contentDescription = null,
-          tint = accent,
-          modifier = Modifier.size(20.dp)
+          tint = Color.White,
+          modifier = Modifier.size(18.dp)
         )
       }
 
-      Spacer(modifier = Modifier.width(12.dp))
+      Spacer(modifier = Modifier.width(9.dp))
 
       Column(
         modifier = Modifier.weight(1f),
@@ -113,22 +109,23 @@ fun AutoPlaylistButton(
       ) {
         Text(
           text = title,
-          style = MaterialTheme.typography.titleMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp
+          style = MaterialTheme.typography.titleSmall.copy(
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.5.sp,
+            lineHeight = 16.sp
           ),
           color = Color.White,
-          maxLines = 1,
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis
         )
 
         if (!subtitle.isNullOrBlank()) {
-          Spacer(Modifier.height(2.dp))
+          Spacer(Modifier.height(1.dp))
           Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall.copy(
-              fontSize = 11.5.sp,
-              fontWeight = FontWeight.Medium
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Normal
             ),
             color = TuneifyGlassTokens.TextSecondary,
             maxLines = 1,

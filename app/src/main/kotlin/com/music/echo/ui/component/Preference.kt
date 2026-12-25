@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -188,23 +189,27 @@ fun SwitchPreference(
     description = description,
     icon = icon,
     trailingContent = {
+      val thumbColor = if (checked) Color(0xFF0A0A0D) else Color(0xFF9E9EA6)
+      val trackColor = if (checked) Color(0xFFFFFFFF) else Color(0xFF232329)
+      val borderColor = if (checked) Color.Transparent else Color(0x28FFFFFF)
       Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         enabled = isEnabled,
-        thumbContent = {
-          Icon(
-            painter = painterResource(id = if (checked) R.drawable.check else R.drawable.close),
-            contentDescription = null,
-            modifier = Modifier.size(SwitchDefaults.IconSize),
-          )
-        },
+        thumbContent = null,
         colors =
           SwitchDefaults.colors(
-            checkedThumbColor = MaterialTheme.colorScheme.surface,
-            checkedTrackColor = MaterialTheme.colorScheme.onSurface,
-            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            checkedThumbColor = thumbColor,
+            checkedTrackColor = trackColor,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = thumbColor,
+            uncheckedTrackColor = trackColor,
+            uncheckedBorderColor = borderColor,
+            disabledCheckedThumbColor = Color(0xFF3A3A40),
+            disabledCheckedTrackColor = Color(0xFF6B6B72),
+            disabledUncheckedThumbColor = Color(0xFF5A5A62),
+            disabledUncheckedTrackColor = Color(0xFF1A1A1E),
+            disabledUncheckedBorderColor = Color(0x14FFFFFF)
           )
       )
     },

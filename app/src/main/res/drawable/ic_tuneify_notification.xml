@@ -1,24 +1,37 @@
-<!-- Tuneify status bar and notification icon: pure white silhouette on transparent background -->
+<!-- Tuneify status bar and notification icon: pure white 5-capsule waveform silhouette on transparent background -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
 
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="9"
+        android:strokeWidth="2.0"
         android:strokeLineCap="round"
-        android:pathData="M78.27,71.63 A30,30 0 1 1 78.27,36.37" />
+        android:pathData="M 4,9 L 4,15" />
 
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.5"
+        android:strokeWidth="2.0"
         android:strokeLineCap="round"
-        android:pathData="M71.8,66.93 A22,22 0 1 1 71.8,41.07" />
+        android:pathData="M 8,6 L 8,18" />
 
     <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M40,54 a14,14 0 1 0 28,0 a14,14 0 1 0 -28,0 Z M47,43.92 L47,64.08 L64.08,54 Z" />
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:pathData="M 12,3 L 12,21" />
+
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:pathData="M 16,6 L 16,18" />
+
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:pathData="M 20,9 L 20,15" />
 </vector>

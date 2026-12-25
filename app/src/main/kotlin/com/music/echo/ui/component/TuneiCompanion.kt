@@ -39,13 +39,17 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.media3.common.Player
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+val ShowTuneiCompanionKey = booleanPreferencesKey("showTuneiCompanion")
 
 enum class TuneiMood {
   SLEEPING,
@@ -208,6 +212,9 @@ fun TuneiSharedOverlay(
   val playbackState by playerConnection.playbackState.collectAsState()
   val playerIsPlaying by playerConnection.isPlaying.collectAsState()
 
+  val showTunei by rememberPreference(ShowTuneiCompanionKey, defaultValue = true)
+  if (!showTunei) return
+
   // Tunei lives on the mini player only (desktop-like companion). Hide in full player.
   if (mediaMetadata == null || sheetState.isDismissed || sheetState.progress > 0.12f) return
 
@@ -344,12 +351,12 @@ fun TuneiSharedOverlay(
   )
 
   val density = LocalDensity.current
-  val miniSizePx = with(density) { 68.dp.toPx() }
-  val playerSizePx = with(density) { 124.dp.toPx() }
+  val miniSizePx = with(density) { 92.dp.toPx() }
+  val playerSizePx = with(density) { 144.dp.toPx() }
   val curSizePx = lerp(miniSizePx, playerSizePx, progress)
 
-  val miniOverlapPx = with(density) { 11.dp.toPx() }
-  val playerOverlapPx = with(density) { 18.dp.toPx() }
+  val miniOverlapPx = with(density) { 15.dp.toPx() }
+  val playerOverlapPx = with(density) { 22.dp.toPx() }
   val hopPx = sin(progress * PI).toFloat() * with(density) { 28.dp.toPx() }
 
   val miniPatrolRangePx = (startRect.width * 0.22f).coerceAtLeast(with(density) { 44.dp.toPx() })

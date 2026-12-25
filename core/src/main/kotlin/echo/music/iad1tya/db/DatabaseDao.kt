@@ -1254,6 +1254,10 @@ interface DatabaseDao {
   fun events(): Flow<List<EventWithSong>>
 
   @Transaction
+  @Query("SELECT * FROM event ORDER BY rowId DESC LIMIT :limit")
+  fun recentEvents(limit: Int = 30): Flow<List<EventWithSong>>
+
+  @Transaction
   @Query("SELECT * FROM event WHERE timestamp >= :fromTimeStamp AND timestamp < :toTimeStamp")
   fun eventsForPeriod(
     fromTimeStamp: Long,

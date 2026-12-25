@@ -69,7 +69,12 @@ fun MoodAndGenresScreen(
   DynamicArtworkBackground(accentColor = TuneifyGlassTokens.VoltLime) {
     Box(modifier = Modifier.fillMaxSize()) {
       LazyColumn(
-        contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+        contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().let {
+      androidx.compose.foundation.layout.PaddingValues(
+        top = it.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+        bottom = it.calculateBottomPadding()
+      )
+    },
         modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)
       ) {
         item {

@@ -397,7 +397,8 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
       .build()
 
   private fun getServerUrl(): String {
-    return context.dataStore.get(ListenTogetherServerUrlKey, DEFAULT_SERVER_URL)
+    val saved = context.dataStore.get(ListenTogetherServerUrlKey, "")
+    return saved.takeIf { it.isNotBlank() } ?: ListenTogetherServers.defaultServerUrl
   }
 
   private fun calculateBackoffDelay(attempt: Int): Long {

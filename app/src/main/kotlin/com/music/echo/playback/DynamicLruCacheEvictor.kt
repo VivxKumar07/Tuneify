@@ -122,15 +122,14 @@ class DynamicLruCacheEvictor(
   }
 
   private companion object {
-    /** Twelve seconds of lossless, comfortably: what the head-only analysis pass reads. */
-    const val DEFAULT_HEAD_BYTES = 4L * 1024 * 1024
+    /** Head region retained for analysis passes. */
+    const val DEFAULT_HEAD_BYTES = 2L * 1024 * 1024
 
     /**
-     * Total held back from eviction. Roughly a hundred compressed openings, or a couple of dozen
-     * lossless ones — enough that a session's worth of tracks stay analysable without meaningfully
-     * denting the cache.
+     * Total held back from eviction — bounded tightly so cache limits are respected even at
+     * smaller defaults (e.g. 128–256 MB).
      */
-    const val DEFAULT_HEAD_BUDGET_BYTES = 96L * 1024 * 1024
+    const val DEFAULT_HEAD_BUDGET_BYTES = 24L * 1024 * 1024
 
     fun compare(lhs: CacheSpan, rhs: CacheSpan): Int {
       val delta = lhs.lastTouchTimestamp - rhs.lastTouchTimestamp

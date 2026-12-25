@@ -108,7 +108,12 @@ fun ArtistItemsScreen(
   if (itemsPage?.items?.firstOrNull() is SongItem) {
     LazyColumn(
       state = lazyListState,
-      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().let {
+        androidx.compose.foundation.layout.PaddingValues(
+          top = it.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+          bottom = it.calculateBottomPadding()
+        )
+      },
     ) {
       itemsIndexed(
         items = itemsPage?.items.orEmpty().distinctBy { it.id },
@@ -196,7 +201,12 @@ fun ArtistItemsScreen(
         GridCells.Adaptive(
           minSize = GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp
         ),
-      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().let {
+        androidx.compose.foundation.layout.PaddingValues(
+          top = it.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+          bottom = it.calculateBottomPadding()
+        )
+      }
     ) {
       items(items = itemsPage?.items.orEmpty().distinctBy { it.id }, key = { it.id }) { item ->
         YouTubeGridItem(

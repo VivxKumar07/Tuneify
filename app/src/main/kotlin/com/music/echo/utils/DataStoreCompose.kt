@@ -1,8 +1,10 @@
 package echo.music.iad1tya.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -46,12 +48,29 @@ fun <T> rememberPreference(
       }
       .collectAsState(initial = defaultValue)
 
+  // Optimistic local state so switches/toggles respond immediately on tap without waiting for
+  // DataStore disk IO round-trips.
+  val optimisticState = remember(key) { mutableStateOf<T?>(null) }
+
+  LaunchedEffect(state.value) {
+    if (optimisticState.value == state.value) {
+      optimisticState.value = null
+    }
+  }
+
   return remember(key) {
     object : MutableState<T> {
       override var value: T
-        get() = state.value
+        get() = optimisticState.value ?: state.value
         set(value) {
-          coroutineScope.launch { context.dataStore.edit { it[key] = value } }
+          optimisticState.value = value
+          coroutineScope.launch {
+            try {
+              context.dataStore.edit { it[key] = value }
+            } catch (_: Exception) {
+              optimisticState.value = null
+            }
+          }
         }
 
       override fun component1() = value
@@ -87,12 +106,27 @@ inline fun <reified T : Enum<T>> rememberEnumPreference(
       }
       .collectAsState(initial = defaultValue)
 
+  val optimisticState = remember(key) { mutableStateOf<T?>(null) }
+
+  LaunchedEffect(state.value) {
+    if (optimisticState.value == state.value) {
+      optimisticState.value = null
+    }
+  }
+
   return remember(key) {
     object : MutableState<T> {
       override var value: T
-        get() = state.value
+        get() = optimisticState.value ?: state.value
         set(value) {
-          coroutineScope.launch { context.dataStore.edit { it[key] = value.name } }
+          optimisticState.value = value
+          coroutineScope.launch {
+            try {
+              context.dataStore.edit { it[key] = value.name }
+            } catch (_: Exception) {
+              optimisticState.value = null
+            }
+          }
         }
 
       override fun component1() = value

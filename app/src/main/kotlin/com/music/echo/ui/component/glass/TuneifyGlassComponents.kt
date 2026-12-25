@@ -85,76 +85,94 @@ import kotlin.math.sin
  * Tuneify Organic Glassmorphism & Expressive Design System Tokens.
  */
 object TuneifyGlassTokens {
-  val ForestDark = Color(0xFF07120C)
-  val ForestCanvas = Color(0xFF0A1810)
-  val ForestDeep = Color(0xFF0D2115)
+  val ForestDark = Color(0xFF000000)
+  val ForestCanvas = Color(0xFF050506)
+  val ForestDeep = Color(0xFF0E0E10)
 
-  // Primary Volt / Lime accent
-  val VoltLime = Color(0xFFDC143C)
-  val VoltLimeBright = Color(0xFFD2F832)
-  val VoltLimeDeep = Color(0xFFB01030)
-  val VoltLimeSoft = Color(0xFFFFD6DE)
-  val OnVoltLime = Color(0xFF08120A)
+  // Monochrome-First Charcoal Glass Accent (album art is the sole source of color)
+  val VoltLime = Color(0xFFFFFFFF)
+  val VoltLimeBright = Color(0xFFFFFFFF)
+  val VoltLimeDeep = Color(0xFFD1D1D6)
+  val VoltLimeSoft = Color(0xFF1E1E22)
+  val OnVoltLime = Color(0xFF000000)
 
-  // Supporting sage & emerald tones
-  val SageMuted = Color(0xFF9DB4A3)
-  val SageLight = Color(0xFFB4C8BA)
-  val EmeraldGlow = Color(0xFF267344)
-  val MintAccent = Color(0xFF3ED6A0)
-  val ForestGreen = Color(0xFF1E5B3A)
+  // Supporting neutral grays
+  val SageMuted = Color(0xFF8E8E93)
+  val SageLight = Color(0xFFD1D1D6)
+  val EmeraldGlow = Color(0xFF1E1E22)
+  val MintAccent = Color(0xFFFFFFFF)
+  val ForestGreen = Color(0xFF161619)
 
-  // Liquid glass surface colors
-  val GlassBg = Color(0x35183022) // Translucent dark forest glass
-  val GlassBgElevated = Color(0x4D203D2A)
-  val GlassBgFloatingNav = Color(0x3812261A) // True liquid glass translucency!
-  val GlassBorder = Color(0x40FFFFFF)
-  val GlassBorderSubtle = Color(0x22FFFFFF)
-  val GlassBorderLime = Color(0x50DC143C)
+  // Charcoal Liquid Glass surface colors (crisp translucent charcoal + white hairline rims)
+  val GlassBg = Color(0xCC161619)
+  val GlassBgElevated = Color(0xDB161619)
+  val GlassBgFloatingNav = Color(0xD90E0E10)
+  val GlassBorder = Color(0x24FFFFFF)
+  val GlassBorderSubtle = Color(0x14FFFFFF)
+  val GlassBorderLime = Color(0x38FFFFFF)
 
   // Typography
   val TextPrimary = Color(0xFFFFFFFF)
-  val TextSecondary = Color(0xCCF2F6F3)
-  val TextTertiary = Color(0x80F2F6F3)
+  val TextSecondary = Color(0xFF8E8E93)
+  val TextTertiary = Color(0xFF636366)
 
-  // Standard Corner Radii
-  val RadiusSmall = 12.dp
-  val RadiusMedium = 18.dp
-  val RadiusLarge = 24.dp
-  val RadiusXLarge = 32.dp
+  // Standard Corner Radii (architectural & crisp)
+  val RadiusSmall = 8.dp
+  val RadiusMedium = 12.dp
+  val RadiusLarge = 16.dp
+  val RadiusXLarge = 24.dp
   val RadiusPill = 999.dp
 }
 
 /**
- * CompositionLocal providing dynamic extracted artwork accent color across all screens.
+ * CompositionLocal providing monochrome-first accent across Charcoal Liquid Glass screens.
  */
 val LocalDynamicAccentColor = androidx.compose.runtime.compositionLocalOf { TuneifyGlassTokens.VoltLime }
 
+/** Dominant color extracted from the bottom mini-player's currently playing album artwork. */
+val LocalAmbientAlbumColor = androidx.compose.runtime.compositionLocalOf { Color.Unspecified }
+
 /**
- * Computes a translucent neutral-obsidian glass surface tinted subtly by the active track's accent color.
+ * Computes a translucent charcoal glass surface subtly tinted with the dominant album color.
  */
 fun dynamicGlassSurface(
   accentColor: Color,
-  alpha: Float = 0.24f,
-  tintWeight: Float = 0.14f
-): Color = Color(
-  red = (0.07f * (1f - tintWeight) + accentColor.red * tintWeight).coerceIn(0f, 1f),
-  green = (0.08f * (1f - tintWeight) + accentColor.green * tintWeight).coerceIn(0f, 1f),
-  blue = (0.09f * (1f - tintWeight) + accentColor.blue * tintWeight).coerceIn(0f, 1f),
-  alpha = alpha
-)
+  alpha: Float = 0.82f,
+  tintWeight: Float = 0.16f
+): Color {
+  val baseR = 0.065f
+  val baseG = 0.065f
+  val baseB = 0.078f
+  val isNeutral = accentColor == Color.White || accentColor == Color.Unspecified ||
+    (kotlin.math.abs(accentColor.red - accentColor.green) < 0.04f &&
+      kotlin.math.abs(accentColor.green - accentColor.blue) < 0.04f)
+  val w = if (isNeutral) 0f else tintWeight.coerceIn(0f, 0.35f)
+  return Color(
+    red = (baseR * (1f - w) + accentColor.red * w).coerceIn(0f, 1f),
+    green = (baseG * (1f - w) + accentColor.green * w).coerceIn(0f, 1f),
+    blue = (baseB * (1f - w) + accentColor.blue * w).coerceIn(0f, 1f),
+    alpha = alpha.coerceIn(0.68f, 0.94f)
+  )
+}
 
 /**
- * Computes an opaque deep obsidian card base tinted subtly by the active track's accent color.
+ * Computes an opaque deep charcoal card base surface subtly tinted with the dominant album color.
  */
 fun dynamicGlassBase(
   accentColor: Color,
   tintWeight: Float = 0.10f
-): Color = Color(
-  red = (0.04f * (1f - tintWeight) + accentColor.red * tintWeight).coerceIn(0f, 1f),
-  green = (0.045f * (1f - tintWeight) + accentColor.green * tintWeight).coerceIn(0f, 1f),
-  blue = (0.055f * (1f - tintWeight) + accentColor.blue * tintWeight).coerceIn(0f, 1f),
-  alpha = 1f
-)
+): Color {
+  val isNeutral = accentColor == Color.White || accentColor == Color.Unspecified ||
+    (kotlin.math.abs(accentColor.red - accentColor.green) < 0.04f &&
+      kotlin.math.abs(accentColor.green - accentColor.blue) < 0.04f)
+  val w = if (isNeutral) 0f else tintWeight.coerceIn(0f, 0.28f)
+  return Color(
+    red = (0.045f * (1f - w) + accentColor.red * w).coerceIn(0f, 1f),
+    green = (0.045f * (1f - w) + accentColor.green * w).coerceIn(0f, 1f),
+    blue = (0.055f * (1f - w) + accentColor.blue * w).coerceIn(0f, 1f),
+    alpha = 1f
+  )
+}
 
 /**
  * Organic asymmetric fluid wave shape for artwork container & hero elements.
@@ -245,8 +263,8 @@ fun Modifier.glassSurface(
   shape: Shape = RoundedCornerShape(TuneifyGlassTokens.RadiusMedium),
   backgroundColor: Color = TuneifyGlassTokens.GlassBg,
   borderColor: Color = TuneifyGlassTokens.GlassBorder,
-  borderWidth: Dp = 1.25.dp,
-  elevation: Dp = 6.dp
+  borderWidth: Dp = 1.dp,
+  elevation: Dp = 0.dp
 ): Modifier = this
   .then(
     if (elevation > 0.dp) {
@@ -254,8 +272,8 @@ fun Modifier.glassSurface(
         elevation = elevation,
         shape = shape,
         clip = false,
-        ambientColor = Color(0x80000000),
-        spotColor = Color(0x50000000)
+        ambientColor = Color(0x66000000),
+        spotColor = Color(0x40000000)
       )
     } else Modifier
   )
@@ -263,20 +281,19 @@ fun Modifier.glassSurface(
   .background(
     brush = Brush.verticalGradient(
       listOf(
-        Color(0x20FFFFFF), // Subtle specular light highlight on top rim of glass
-        backgroundColor.copy(alpha = (backgroundColor.alpha * 1.15f).coerceAtMost(1f)),
-        backgroundColor.copy(alpha = (backgroundColor.alpha * 0.85f).coerceAtLeast(0f))
+        Color(0xFF1E1E22).copy(alpha = (backgroundColor.alpha * 0.96f).coerceIn(0.68f, 0.92f)),
+        Color(0xFF121215).copy(alpha = (backgroundColor.alpha * 0.92f).coerceIn(0.64f, 0.90f))
       )
     ),
     shape = shape
   )
   .border(
     width = borderWidth,
-    brush = Brush.linearGradient(
+    brush = Brush.verticalGradient(
       listOf(
-        Color(0x45FFFFFF),
-        Color(0x14FFFFFF),
-        borderColor.copy(alpha = 0.28f)
+        Color(0x2EFFFFFF),
+        Color(0x0DFFFFFF),
+        Color(0x08FFFFFF)
       )
     ),
     shape = shape
@@ -340,21 +357,24 @@ fun GlassPill(
     label = "pillScale"
   )
 
-  val defaultGlass = dynamicGlassSurface(accentColor, alpha = 0.24f, tintWeight = 0.16f)
+  val defaultGlass = Color(0xCC161619)
   val containerColor by animateColorAsState(
-    targetValue = if (selected) accentColor else defaultGlass,
-    animationSpec = tween(220),
+    targetValue = if (selected) Color.White else defaultGlass,
+    animationSpec = tween(180, easing = FastOutSlowInEasing),
     label = "pillBgColor"
   )
 
-  val selectedTextColor = if (accentColor.luminance() > 0.5f) Color(0xFF0A0D0E) else Color.White
   val contentColor by animateColorAsState(
-    targetValue = if (selected) selectedTextColor else TuneifyGlassTokens.TextPrimary,
-    animationSpec = tween(220),
+    targetValue = if (selected) Color.Black else Color.White,
+    animationSpec = tween(180, easing = FastOutSlowInEasing),
     label = "pillContentColor"
   )
 
-  val borderColor = if (selected) accentColor.copy(alpha = 0.55f) else Color(0x28FFFFFF)
+  val borderBrush = if (selected) {
+    Brush.verticalGradient(listOf(Color.White, Color(0xFFE5E5EA)))
+  } else {
+    Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x10FFFFFF)))
+  }
 
   val pillShape = RoundedCornerShape(TuneifyGlassTokens.RadiusPill)
 
@@ -366,9 +386,9 @@ fun GlassPill(
       }
       .clip(pillShape)
       .background(containerColor, pillShape)
-      .border(1.dp, borderColor, pillShape)
+      .border(1.dp, borderBrush, pillShape)
       .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-      .padding(horizontal = 8.dp, vertical = 7.dp),
+      .padding(horizontal = 12.dp, vertical = 7.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.Center
   ) {
@@ -899,172 +919,77 @@ fun DynamicArtworkBackground(
   content: @Composable () -> Unit
 ) {
   val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-
+  val ambientAlbum = LocalAmbientAlbumColor.current
+  val effectiveGlow = if (ambientAlbum != Color.Unspecified) ambientAlbum else accentColor
   val animatedAccent by animateColorAsState(
-    targetValue = accentColor,
-    animationSpec = tween(durationMillis = 650),
-    label = "dynamicBgAccent"
+    targetValue = effectiveGlow,
+    animationSpec = tween(durationMillis = 600),
+    label = "ambientAlbumAccent"
   )
-
-  val baseTop = remember(animatedAccent, isDark) {
-    if (isDark) {
-      Color(
-        red = (0.025f + animatedAccent.red * 0.11f).coerceIn(0f, 1f),
-        green = (0.025f + animatedAccent.green * 0.11f).coerceIn(0f, 1f),
-        blue = (0.03f + animatedAccent.blue * 0.11f).coerceIn(0f, 1f),
-        alpha = 1f
-      )
-    } else {
-      Color(
-        red = (0.94f + animatedAccent.red * 0.04f).coerceIn(0f, 1f),
-        green = (0.94f + animatedAccent.green * 0.04f).coerceIn(0f, 1f),
-        blue = (0.95f + animatedAccent.blue * 0.04f).coerceIn(0f, 1f),
-        alpha = 1f
-      )
-    }
+  val hasTint = remember(animatedAccent) {
+    animatedAccent != Color.Unspecified &&
+      animatedAccent != Color.White &&
+      (kotlin.math.abs(animatedAccent.red - animatedAccent.green) >= 0.03f ||
+        kotlin.math.abs(animatedAccent.green - animatedAccent.blue) >= 0.03f)
   }
-  val baseMid = remember(animatedAccent, isDark) {
-    if (isDark) {
-      Color(
-        red = (0.03f + animatedAccent.red * 0.07f).coerceIn(0f, 1f),
-        green = (0.03f + animatedAccent.green * 0.07f).coerceIn(0f, 1f),
-        blue = (0.035f + animatedAccent.blue * 0.07f).coerceIn(0f, 1f),
-        alpha = 1f
-      )
-    } else {
-      Color(
-        red = (0.91f + animatedAccent.red * 0.05f).coerceIn(0f, 1f),
-        green = (0.91f + animatedAccent.green * 0.05f).coerceIn(0f, 1f),
-        blue = (0.92f + animatedAccent.blue * 0.05f).coerceIn(0f, 1f),
-        alpha = 1f
-      )
-    }
+  // Complementary shifted secondary bloom for a lush YT Music-style top ambient light
+  val secondaryGlow = remember(animatedAccent) {
+    val hsv = FloatArray(3)
+    android.graphics.Color.RGBToHSV(
+      (animatedAccent.red * 255).toInt(),
+      (animatedAccent.green * 255).toInt(),
+      (animatedAccent.blue * 255).toInt(),
+      hsv
+    )
+    hsv[0] = (hsv[0] + 42f) % 360f
+    hsv[1] = (hsv[1] * 0.92f).coerceIn(0f, 1f)
+    hsv[2] = hsv[2].coerceAtLeast(0.55f)
+    Color(android.graphics.Color.HSVToColor(hsv))
   }
-  val baseBottom = remember(isDark) {
-    if (isDark) Color(0xFF050608) else Color(0xFFF3F4F6)
-  }
-
+  val bg = if (isDark) Color(0xFF050506) else Color(0xFFF7F7F8)
   Box(
     modifier = modifier
       .fillMaxSize()
-      .background(
-        brush = Brush.verticalGradient(
-          colors = listOf(
-            baseTop,
-            baseMid,
-            baseBottom
-          )
-        )
-      )
+      .background(bg)
       .drawWithCache {
-        val w = size.width
-        val h = size.height
-
-        // 1. Top-right dynamic artwork aura (behind header & hero card)
-        val topAuraBrush = Brush.radialGradient(
-          colors = if (isDark) {
-            listOf(
-              animatedAccent.copy(alpha = 0.30f),
-              animatedAccent.copy(alpha = 0.14f),
+        val bandH = (size.height * 0.44f).coerceAtLeast(320f)
+        val topLeftBloom = if (hasTint) {
+          Brush.radialGradient(
+            colors = listOf(
+              animatedAccent.copy(alpha = if (isDark) 0.44f else 0.18f),
+              animatedAccent.copy(alpha = if (isDark) 0.18f else 0.07f),
               Color.Transparent
-            )
-          } else {
-            listOf(
-              animatedAccent.copy(alpha = 0.20f),
-              animatedAccent.copy(alpha = 0.08f),
-              Color.Transparent
-            )
-          },
-          center = Offset(w * 0.85f, h * 0.12f),
-          radius = w * 0.70f
-        )
-
-        // 2. Top-left subtle atmospheric bloom
-        val topLeftBrush = Brush.radialGradient(
-          colors = if (isDark) {
-            listOf(
-              animatedAccent.copy(alpha = 0.18f),
-              animatedAccent.copy(alpha = 0.06f),
-              Color.Transparent
-            )
-          } else {
-            listOf(
-              animatedAccent.copy(alpha = 0.12f),
-              Color.Transparent
-            )
-          },
-          center = Offset(w * 0.15f, h * 0.20f),
-          radius = w * 0.60f
-        )
-
-        // 3. Center organic fluid aura
-        val centerBrush = Brush.radialGradient(
-          colors = if (isDark) {
-            listOf(
-              animatedAccent.copy(alpha = 0.15f),
-              animatedAccent.copy(alpha = 0.05f),
-              Color.Transparent
-            )
-          } else {
-            listOf(
-              animatedAccent.copy(alpha = 0.10f),
-              Color.Transparent
-            )
-          },
-          center = Offset(w * 0.45f, h * 0.50f),
-          radius = w * 0.80f
-        )
-
-        // 4. Mid-right ambient glow
-        val midRightBrush = Brush.radialGradient(
-          colors = listOf(
-            animatedAccent.copy(alpha = 0.18f),
-            Color.Transparent
-          ),
-          center = Offset(w * 0.95f, h * 0.65f),
-          radius = w * 0.50f
-        )
-
-        // 5. Bottom glowing organic ribbon under floating navbar (soft, non-glaring)
-        val bottomNavAuraBrush = Brush.radialGradient(
-          colors = listOf(
-            animatedAccent.copy(alpha = 0.24f),
-            animatedAccent.copy(alpha = 0.10f),
-            Color.Transparent
-          ),
-          center = Offset(w * 0.50f, h * 0.94f),
-          radius = w * 0.65f
-        )
-
-        val wavePath = Path().apply {
-          moveTo(0f, h * 0.90f)
-          cubicTo(w * 0.25f, h * 0.86f, w * 0.65f, h * 0.95f, w, h * 0.91f)
-          lineTo(w, h)
-          lineTo(0f, h)
-          close()
-        }
-
-        val waveBrush = Brush.verticalGradient(
-          colors = listOf(
-            animatedAccent.copy(alpha = 0.18f),
-            animatedAccent.copy(alpha = 0.08f),
-            Color.Transparent
-          ),
-          startY = h * 0.84f,
-          endY = h
-        )
-
-        onDrawBehind {
-          drawCircle(brush = topAuraBrush, center = Offset(w * 0.82f, h * 0.14f), radius = w * 0.75f)
-          drawCircle(brush = topLeftBrush, center = Offset(w * 0.15f, h * 0.22f), radius = w * 0.65f)
-          drawCircle(brush = centerBrush, center = Offset(w * 0.45f, h * 0.52f), radius = w * 0.85f)
-          drawCircle(brush = midRightBrush, center = Offset(w * 0.95f, h * 0.65f), radius = w * 0.55f)
-          drawOval(
-            brush = bottomNavAuraBrush,
-            topLeft = Offset(w * -0.1f, h * 0.82f),
-            size = Size(w * 1.2f, h * 0.22f)
+            ),
+            center = Offset(size.width * 0.18f, bandH * 0.12f),
+            radius = size.width * 0.85f
           )
-          drawPath(path = wavePath, brush = waveBrush)
+        } else null
+        val topRightBloom = if (hasTint) {
+          Brush.radialGradient(
+            colors = listOf(
+              secondaryGlow.copy(alpha = if (isDark) 0.34f else 0.14f),
+              secondaryGlow.copy(alpha = if (isDark) 0.12f else 0.05f),
+              Color.Transparent
+            ),
+            center = Offset(size.width * 0.82f, bandH * 0.16f),
+            radius = size.width * 0.80f
+          )
+        } else null
+        val topFade = if (hasTint && isDark) {
+          Brush.verticalGradient(
+            colors = listOf(
+              Color.Transparent,
+              bg.copy(alpha = 0.55f),
+              bg
+            ),
+            startY = 0f,
+            endY = bandH
+          )
+        } else null
+        onDrawBehind {
+          if (topLeftBloom != null) drawRect(brush = topLeftBloom, size = Size(size.width, bandH))
+          if (topRightBloom != null) drawRect(brush = topRightBloom, size = Size(size.width, bandH))
+          if (topFade != null) drawRect(brush = topFade, size = Size(size.width, bandH))
         }
       }
   ) {
@@ -1085,31 +1010,59 @@ fun OrganicArtworkContainer(
   onSwipeLeft: (() -> Unit)? = null,
   onSwipeRight: (() -> Unit)? = null
 ) {
-  val artworkShape = RoundedCornerShape(28.dp)
-
-  val infiniteTransition = rememberInfiniteTransition(label = "playerAuraPulse")
-  val auraPulse by infiniteTransition.animateFloat(
-    initialValue = 0.95f,
-    targetValue = 1.05f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(if (isPlaying) 2600 else 4500, easing = LinearEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "auraPulse"
+  val artworkShape = RoundedCornerShape(18.dp)
+  val artScale by animateFloatAsState(
+    targetValue = if (isPlaying) 1f else 0.96f,
+    animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f),
+    label = "artworkScale"
+  )
+  var rawDragX by remember { mutableFloatStateOf(0f) }
+  val dragOffsetX by animateFloatAsState(
+    targetValue = rawDragX,
+    animationSpec = spring(dampingRatio = 0.80f, stiffness = 500f),
+    label = "artworkDragOffset"
   )
 
   Box(
     modifier = modifier
+      .aspectRatio(1f)
+      .graphicsLayer {
+        scaleX = artScale
+        scaleY = artScale
+        translationX = dragOffsetX * 0.45f
+      }
       .then(
         if (onSwipeLeft != null || onSwipeRight != null) {
-          Modifier.pointerInput(Unit) {
-            detectHorizontalDragGestures { change, dragAmount ->
-              if (dragAmount < -20f && onSwipeLeft != null) {
+          Modifier.pointerInput(onSwipeLeft != null, onSwipeRight != null) {
+            var accumulated = 0f
+            var triggered = false
+            detectHorizontalDragGestures(
+              onDragStart = {
+                accumulated = 0f
+                triggered = false
+              },
+              onDragCancel = {
+                accumulated = 0f
+                triggered = false
+                rawDragX = 0f
+              },
+              onDragEnd = {
+                if (!triggered) {
+                  if (accumulated < -120f && onSwipeLeft != null) {
+                    onSwipeLeft()
+                  } else if (accumulated > 120f && onSwipeRight != null) {
+                    onSwipeRight()
+                  }
+                }
+                accumulated = 0f
+                triggered = false
+                rawDragX = 0f
+              }
+            ) { change, dragAmount ->
+              if (!triggered) {
+                accumulated += dragAmount
+                rawDragX = accumulated.coerceIn(-180f, 180f)
                 change.consume()
-                onSwipeLeft()
-              } else if (dragAmount > 20f && onSwipeRight != null) {
-                change.consume()
-                onSwipeRight()
               }
             }
           }
@@ -1117,51 +1070,21 @@ fun OrganicArtworkContainer(
       ),
     contentAlignment = Alignment.Center
   ) {
-    // 1. Radiant glowing translucent aura behind the artwork
-    Canvas(
-      modifier = Modifier
-        .fillMaxSize(1.08f)
-        .graphicsLayer {
-          scaleX = auraPulse
-          scaleY = auraPulse
-        }
-    ) {
-      val w = size.width
-      val h = size.height
-
-      drawCircle(
-        brush = Brush.radialGradient(
-          colors = listOf(
-            accentColor.copy(alpha = 0.45f),
-            TuneifyGlassTokens.EmeraldGlow.copy(alpha = 0.25f),
-            Color.Transparent
-          ),
-          center = Offset(w * 0.5f, h * 0.5f),
-          radius = w * 0.55f
-        )
-      )
-    }
-
-    // 2. High-resolution Artwork Container with Frosted Glass Border
     Box(
       modifier = Modifier
         .fillMaxSize()
         .shadow(
-          elevation = 24.dp,
+          elevation = 20.dp,
           shape = artworkShape,
-          ambientColor = Color(0x80000000),
-          spotColor = accentColor.copy(alpha = 0.5f)
+          ambientColor = Color(0x99000000),
+          spotColor = Color(0x66000000)
         )
         .clip(artworkShape)
-        .background(Color(0xFF0C1A10), artworkShape)
+        .background(Color(0xFF0E0E10), artworkShape)
         .border(
-          width = 1.25.dp,
+          width = 1.dp,
           brush = Brush.verticalGradient(
-            listOf(
-              Color(0x70FFFFFF),
-              Color(0x18FFFFFF),
-              accentColor.copy(alpha = 0.40f)
-            )
+            listOf(Color(0x28FFFFFF), Color(0x0AFFFFFF))
           ),
           shape = artworkShape
         )
@@ -1178,37 +1101,17 @@ fun OrganicArtworkContainer(
         Box(
           modifier = Modifier
             .fillMaxSize()
-            .background(
-              Brush.linearGradient(
-                listOf(
-                  accentColor.copy(alpha = 0.4f),
-                  Color(0xFF132F1E),
-                  Color(0xFF09160E)
-                )
-              )
-            ),
+            .background(Color(0xFF161619)),
           contentAlignment = Alignment.Center
         ) {
           Icon(
             painter = painterResource(R.drawable.album),
             contentDescription = null,
-            tint = accentColor,
-            modifier = Modifier.size(72.dp)
+            tint = Color(0xFF8E8E93),
+            modifier = Modifier.size(64.dp)
           )
         }
       }
-
-      // Subtle specular glass reflection sheen on top
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .height(48.dp)
-          .background(
-            Brush.verticalGradient(
-              listOf(Color(0x28FFFFFF), Color.Transparent)
-            )
-          )
-      )
     }
   }
 }

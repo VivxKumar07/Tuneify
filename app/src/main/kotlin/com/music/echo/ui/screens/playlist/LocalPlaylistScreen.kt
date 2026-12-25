@@ -477,7 +477,12 @@ fun LocalPlaylistScreen(
     LazyColumn(
       state = lazyListState,
       contentPadding =
-        LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues(),
+        LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues().let {
+          androidx.compose.foundation.layout.PaddingValues(
+            top = it.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+            bottom = it.calculateBottomPadding()
+          )
+        },
     ) {
       playlist?.let { playlist ->
         if (playlist.songCount == 0 && (playlist.playlist.remoteSongCount ?: 0) == 0) {

@@ -264,7 +264,7 @@ fun Thumbnail(
   val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
   val canSkipNext by playerConnection.canSkipNext.collectAsState()
 
-  val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, false)
   val swipeThumbnail = swipeThumbnailPref && !isListenTogetherGuest
   val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
   val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)

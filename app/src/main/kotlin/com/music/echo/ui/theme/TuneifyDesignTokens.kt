@@ -40,53 +40,43 @@ object TuneifyTokens {
   // ---------------------------------------------------------------------------------------------
   object Brand {
     /** The one accent. "Volt" lime: vivid, slightly green-shifted, legible with near-black text. */
-    val Lime = Color(0xFFDC143C)
+    val Lime = Color(0xFFFFFFFF)
 
-    /** Pressed / pressed-container lime. */
-    val LimeDeep = Color(0xFFB01030)
+    val LimeDeep = Color(0xFFE5E5EA)
 
-    /** Tonal lime for containers and highlight fills. */
-    val LimeSoft = Color(0xFFFFD6DE)
+    val LimeSoft = Color(0xFF1E1E22)
 
-    /** Text and icons placed directly on lime. */
-    val OnLime = Color(0xFFFFFFFF)
+    val OnLime = Color(0xFF000000)
 
-    /** Deep forest green â€” secondary brand surface. */
-    val Forest = Color(0xFF1E5B3A)
-    val ForestDeep = Color(0xFF0E3324)
+    val Forest = Color(0xFF161619)
+    val ForestDeep = Color(0xFF0E0E10)
 
-    // Harmonised support accents. Same in both themes so colour-blocking stays predictable.
-    val Mint = Color(0xFF4FE3A6)
-    val Teal = Color(0xFF3ED6D0)
-    val Amber = Color(0xFFF5C24B)
-    val Coral = Color(0xFFFF6B5A)
-    val Sky = Color(0xFF5EA8FF)
-    val Violet = Color(0xFFB48CFF)
+    val Mint = Color(0xFFFFFFFF)
+    val Teal = Color(0xFFD1D1D6)
+    val Amber = Color(0xFFFFFFFF)
+    val Coral = Color(0xFFFF5449)
+    val Sky = Color(0xFFFFFFFF)
+    val Violet = Color(0xFFD1D1D6)
 
-    // Deep variants, used where the reference blocks colour behind artwork.
-    val VioletDeep = Color(0xFF6A4AA0)
-    val Magenta = Color(0xFFA2367E)
-    val Pink = Color(0xFFFF7FB2)
+    val VioletDeep = Color(0xFF3F3F46)
+    val Magenta = Color(0xFF8E8E93)
+    val Pink = Color(0xFFD1D1D6)
 
-    /** Dim olive-lime. Only for gradients that fade a lime block toward the canvas. */
-    val Olive = Color(0xFF608820)
+    val Olive = Color(0xFF1E1E22)
   }
 
   object Light {
-    val Background = Color(0xFFF4F8F0)
+    val Background = Color(0xFFF7F7F8)
     val Surface = Color(0xFFFFFFFF)
-    val Elevated = Color(0xFFE6EFE0)
-    val TextPrimary = Color(0xFF0A140E)
-    val TextSecondary = Color(0xFF54655A)
+    val Elevated = Color(0xFFF0F0F2)
+    val TextPrimary = Color(0xFF09090B)
+    val TextSecondary = Color(0xFF636366)
 
-    /** Strong outline. Interactive elements only â€” never on content cards. */
-    val Border = Color(0xFF0A140E)
+    val Border = Color(0xFF09090B)
 
-    /** Hairline separator. Card edges, dividers, list rules. */
-    val BorderSubtle = Color(0xFFD3E0CC)
+    val BorderSubtle = Color(0xFFE5E5EA)
 
-    /** Same hairline expressed as alpha, for overlaying arbitrary surfaces. */
-    val Hairline = Color(0x1A0A140E)
+    val Hairline = Color(0x14000000)
 
     val Yellow = Brand.Lime
     val Red = Brand.Coral
@@ -101,23 +91,20 @@ object TuneifyTokens {
 
   object Dark {
     /** Near-black with a green tint â€” never pure #000 except in the explicit pure-black mode. */
-    val Background = Color(0xFF07120C)
-    val Surface = Color(0xFF0C1A12)
-    val Elevated = Color(0xFF14251A)
-    val SurfaceHigh = Color(0xFF1C3223)
-    val TextPrimary = Color(0xFFE9F3E6)
-    val TextSecondary = Color(0xFF9DB4A3)
+    val Background = Color(0xFF000000)
+    val Surface = Color(0xFF0E0E10)
+    val Elevated = Color(0xFF161619)
+    val SurfaceHigh = Color(0xFF1E1E22)
+    val TextPrimary = Color(0xFFFFFFFF)
+    val TextSecondary = Color(0xFF8E8E93)
 
-    /** Strong outline. Interactive elements only. */
-    val Border = Color(0xFF4A6B55)
+    val Border = Color(0xFF222226)
 
-    /** Hairline separator. Card edges, dividers, list rules. */
-    val BorderSubtle = Color(0xFF1E3326)
+    val BorderSubtle = Color(0xFF18181B)
 
-    /** The only "loud" border allowed in dark mode: hero artwork frames and focused controls. */
-    val BorderHigh = Color(0xFF6E9078)
+    val BorderHigh = Color(0xFF3A3A3E)
 
-    val Hairline = Color(0xFF1E3326)
+    val Hairline = Color(0xFF18181B)
 
     val Yellow = Brand.Lime
     val Red = Brand.Coral
@@ -193,7 +180,7 @@ object TuneifyTokens {
 
   /** Contrast-correct foreground for an arbitrary accent color. */
   fun onAccent(color: Color): Color =
-    if (color.luminance() > 0.5f) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
+    if (color.luminance() > 0.55f) Color(0xFF111111) else Color(0xFFFFFFFF)
 
   // ---------------------------------------------------------------------------------------------
   // Geometry

@@ -54,42 +54,32 @@ fun Material3SettingsGroup(
   Column(modifier = Modifier.fillMaxWidth()) {
     title?.let {
       Text(
-        text = it,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = TuneifyGlassTokens.VoltLime,
+        text = it.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = androidx.compose.ui.unit.TextUnit(0.8f, androidx.compose.ui.unit.TextUnitType.Sp),
+        color = Color(0xFF8A8A93),
         modifier =
           Modifier.padding(
-            bottom = if (compact) 6.dp else 10.dp,
-            top = if (compact) 6.dp else 14.dp,
-            start = 8.dp
+            bottom = if (compact) 6.dp else 8.dp,
+            top = if (compact) 10.dp else 18.dp,
+            start = 12.dp
           )
       )
     }
 
-    val groupShape = RoundedCornerShape(20.dp)
+    val groupShape = RoundedCornerShape(22.dp)
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .shadow(elevation = 8.dp, shape = groupShape, ambientColor = Color(0x60000000), spotColor = Color(0x40000000))
         .clip(groupShape)
-        .background(
-          Brush.linearGradient(
-            listOf(
-              Color(0x3D1E462E),
-              Color(0x2812261B),
-              Color(0x200A1C12)
-            )
-          ),
-          groupShape
-        )
+        .background(Color(0xE8101014), groupShape)
         .border(
-          width = 1.dp,
-          brush = Brush.linearGradient(
+          width = 0.8.dp,
+          brush = Brush.verticalGradient(
             listOf(
-              Color(0x60FFFFFF),
-              Color(0x18FFFFFF),
-              TuneifyGlassTokens.VoltLime.copy(alpha = 0.35f)
+              Color(0x22FFFFFF),
+              Color(0x0BFFFFFF)
             )
           ),
           shape = groupShape
@@ -102,9 +92,14 @@ fun Material3SettingsGroup(
 
           if (index != items.lastIndex) {
             HorizontalDivider(
-              thickness = 1.dp,
-              color = Color(0x18FFFFFF),
-              modifier = Modifier.padding(start = if (compact) 62.dp else 72.dp)
+              thickness = 0.6.dp,
+              color = Color(0x12FFFFFF),
+              modifier = Modifier.padding(
+                start = if (item.icon != null || item.customIcon != null) {
+                  if (compact) 60.dp else 68.dp
+                } else 16.dp,
+                end = 16.dp
+              )
             )
           }
         }
@@ -139,50 +134,51 @@ private fun Material3SettingsItemRow(
     if (item.customIcon != null) {
       Box(
         modifier =
-          Modifier.size(if (compact) 36.dp else 40.dp)
-            .clip(item.iconShape ?: RoundedCornerShape(TuneifyTokens.RadiusMedium))
-            .then(
-              if (item.iconBackgroundColor != null) Modifier.background(item.iconBackgroundColor)
-              else Modifier
-            ),
+          Modifier.size(if (compact) 36.dp else 38.dp)
+            .clip(item.iconShape ?: RoundedCornerShape(10.dp))
+            .background(Color(0xFF1E1E22))
+            .border(1.dp, Color(0x18FFFFFF), item.iconShape ?: RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center
       ) {
-        item.customIcon.invoke()
+        ProvideTextStyle(MaterialTheme.typography.titleMedium.copy(color = Color.White)) {
+          item.customIcon.invoke()
+        }
       }
-      Spacer(modifier = Modifier.width(if (compact) 14.dp else 16.dp))
+      Spacer(modifier = Modifier.width(if (compact) 14.dp else 14.dp))
     } else item.icon?.let { icon ->
-      val iconBg = item.iconBackgroundColor ?: MaterialTheme.colorScheme.surfaceContainerHigh
-      val iconTint =
-        if (item.iconBackgroundColor != null) TuneifyTokens.onAccent(item.iconBackgroundColor)
-        else MaterialTheme.colorScheme.onSurfaceVariant
-
+      val iconShape = item.iconShape ?: RoundedCornerShape(12.dp)
+      // Unified charcoal chip styling matching the Tuneify charcoal theme across all settings rows.
+      val chipBg = Color(0xFF1C1C20)
+      val chipBorder = Color(0x26FFFFFF)
+      val iconTint = if (!item.tintIcon) Color.Unspecified else Color.White
       Box(
         modifier =
           Modifier.size(if (compact) 36.dp else 40.dp)
-            .clip(item.iconShape ?: RoundedCornerShape(TuneifyTokens.RadiusMedium))
-            .background(iconBg),
+            .clip(iconShape)
+            .background(chipBg)
+            .border(0.8.dp, chipBorder, iconShape),
         contentAlignment = Alignment.Center
       ) {
         if (item.showBadge) {
-          BadgedBox(badge = { Badge(containerColor = MaterialTheme.colorScheme.error) }) {
+          BadgedBox(badge = { Badge(containerColor = Color(0xFFFF3358)) }) {
             Icon(
               painter = icon,
               contentDescription = null,
-              tint = if (item.tintIcon) iconTint else Color.Unspecified,
-              modifier = Modifier.size(20.dp)
+              tint = iconTint,
+              modifier = Modifier.size(19.dp)
             )
           }
         } else {
           Icon(
             painter = icon,
             contentDescription = null,
-            tint = if (item.tintIcon) iconTint else Color.Unspecified,
-            modifier = Modifier.size(20.dp)
+            tint = iconTint,
+            modifier = Modifier.size(19.dp)
           )
         }
       }
 
-      Spacer(modifier = Modifier.width(if (compact) 14.dp else 16.dp))
+      Spacer(modifier = Modifier.width(if (compact) 14.dp else 14.dp))
     }
 
     Column(modifier = Modifier.weight(1f)) {

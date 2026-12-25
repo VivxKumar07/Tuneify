@@ -194,7 +194,7 @@ fun MiniPlayer(
     val miniPlayerBackground by
       rememberEnumPreference(
         MiniPlayerBackgroundStyleKey,
-        defaultValue = PlayerBackgroundStyle.DEFAULT
+        defaultValue = PlayerBackgroundStyle.BLUR
       )
     val pureBlackMini by rememberPreference(PureBlackMiniPlayerKey, defaultValue = false)
 
@@ -281,7 +281,7 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
   val miniPlayerBackground by
     rememberEnumPreference(
       MiniPlayerBackgroundStyleKey,
-      defaultValue = PlayerBackgroundStyle.DEFAULT
+      defaultValue = PlayerBackgroundStyle.BLUR
     )
 
   val pureBlackGlobalPref by
@@ -678,7 +678,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val miniPlayerBackground by
     rememberEnumPreference(
       MiniPlayerBackgroundStyleKey,
-      defaultValue = PlayerBackgroundStyle.DEFAULT
+      defaultValue = PlayerBackgroundStyle.BLUR
     )
 
   val pureBlackGlobalPref by

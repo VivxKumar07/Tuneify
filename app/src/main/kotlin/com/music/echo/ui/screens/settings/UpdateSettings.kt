@@ -133,7 +133,10 @@ fun UpdateSettings(
               }
             },
             onClick = {
-              val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://echomusic.fun"))
+              val intent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://github.com/VivxKumar07/Tuneify/releases/latest")
+              )
               context.startActivity(intent)
             }
           )
@@ -141,10 +144,9 @@ fun UpdateSettings(
     )
 
     Text(
-      text =
-        "To download updates, you will be redirected to our official site containing ads. This helps fund the app's development. Thank you for your support!",
+      text = "Updates are fetched directly from github.com/VivxKumar07/Tuneify with zero ads.",
       style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      color = androidx.compose.ui.graphics.Color(0xFF9A9AA2),
       modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
     )
 

@@ -35,90 +35,83 @@ val DefaultThemeColor = TuneifyTokens.Lime
 /** Fixed surface palette. These never change with the user's accent choice. */
 private fun tuneifyLightScheme(): ColorScheme =
   lightColorScheme(
-    // Lime is a light colour, so on light surfaces the *role* primary is a deep forest-lime that
-    // stays readable as text and as a button fill. Lime itself lives in primaryContainer.
-    primary = Color(0xFF3F6D12),
+    primary = Color(0xFF09090B),
     onPrimary = Color.White,
-    primaryContainer = TuneifyTokens.LimeSoft,
-    onPrimaryContainer = Color(0xFF16230A),
-    inversePrimary = TuneifyTokens.Lime,
+    primaryContainer = Color(0xFFE8E8EC),
+    onPrimaryContainer = Color(0xFF09090B),
+    inversePrimary = Color.White,
     secondary = TuneifyTokens.LightTextSecondary,
     onSecondary = Color.White,
-    // `secondary` is a *text/neutral* role in Tuneify. Coral lives in the palette as an explicit
-    // token (likes, live, errors) rather than as a scheme role, because ~50 call sites across the
-    // app used `secondary` for metadata text and would otherwise have turned red.
     secondaryContainer = TuneifyTokens.LightElevated,
     onSecondaryContainer = TuneifyTokens.LightTextPrimary,
-    tertiary = Color(0xFF0F6B55),
+    tertiary = Color(0xFF3F3F46),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFB7F5DA),
-    onTertiaryContainer = Color(0xFF00291C),
+    tertiaryContainer = Color(0xFFE4E4E7),
+    onTertiaryContainer = Color(0xFF09090B),
     background = TuneifyTokens.LightBackground,
     onBackground = TuneifyTokens.LightTextPrimary,
     surface = TuneifyTokens.LightSurface,
     onSurface = TuneifyTokens.LightTextPrimary,
     surfaceVariant = TuneifyTokens.LightElevated,
     onSurfaceVariant = TuneifyTokens.LightTextSecondary,
-    surfaceTint = TuneifyTokens.Lime,
+    surfaceTint = Color(0xFF09090B),
     surfaceBright = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFDCE7D6),
+    surfaceDim = Color(0xFFE4E4E7),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF8FBF5),
-    surfaceContainer = Color(0xFFF1F6EC),
+    surfaceContainerLow = Color(0xFFF7F7F8),
+    surfaceContainer = Color(0xFFF0F0F2),
     surfaceContainerHigh = TuneifyTokens.LightElevated,
-    surfaceContainerHighest = Color(0xFFDAE6D3),
-    outline = Color(0xFF6E7F73),
+    surfaceContainerHighest = Color(0xFFDCDCE2),
+    outline = Color(0xFFC7C7CC),
     outlineVariant = TuneifyTokens.Light.BorderSubtle,
-    inverseSurface = Color(0xFF0C1A12),
-    inverseOnSurface = Color(0xFFE9F3E6),
-    error = Color(0xFFB3261E),
+    inverseSurface = Color(0xFF161619),
+    inverseOnSurface = Color(0xFFFFFFFF),
+    error = Color(0xFFDC2626),
     onError = Color.White,
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = Color(0xFF410E0B),
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF450A0A),
     scrim = Color.Black,
   )
 
 private fun tuneifyDarkScheme(pureBlack: Boolean): ColorScheme {
   val bg = if (pureBlack) Color.Black else TuneifyTokens.DarkBackground
-  val surface = if (pureBlack) Color(0xFF050D09) else TuneifyTokens.DarkSurface
+  val surface = if (pureBlack) Color(0xFF050506) else TuneifyTokens.DarkSurface
   return darkColorScheme(
-    primary = TuneifyTokens.Lime,
-    onPrimary = TuneifyTokens.OnLime,
-    primaryContainer = Color(0xFF33440F),
-    onPrimaryContainer = Color(0xFFDDFF9A),
-    inversePrimary = Color(0xFF5A7A18),
+    primary = Color.White,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF1E1E22),
+    onPrimaryContainer = Color.White,
+    inversePrimary = Color.Black,
     secondary = TuneifyTokens.DarkTextSecondary,
-    onSecondary = Color(0xFF0C1A12),
+    onSecondary = Color.Black,
     secondaryContainer = TuneifyTokens.Dark.Elevated,
     onSecondaryContainer = TuneifyTokens.DarkTextPrimary,
-    tertiary = TuneifyTokens.Mint,
-    onTertiary = Color(0xFF04281A),
-    tertiaryContainer = Color(0xFF12402C),
-    onTertiaryContainer = Color(0xFFB7F5DA),
+    tertiary = Color(0xFFD1D1D6),
+    onTertiary = Color.Black,
+    tertiaryContainer = Color(0xFF1E1E22),
+    onTertiaryContainer = Color.White,
     background = bg,
     onBackground = TuneifyTokens.DarkTextPrimary,
     surface = surface,
     onSurface = TuneifyTokens.DarkTextPrimary,
     surfaceVariant = TuneifyTokens.Dark.SurfaceHigh,
     onSurfaceVariant = TuneifyTokens.DarkTextSecondary,
-    surfaceTint = TuneifyTokens.Lime,
-    surfaceBright = Color(0xFF22392A),
+    surfaceTint = Color.White,
+    surfaceBright = Color(0xFF2E2E34),
     surfaceDim = bg,
-    surfaceContainerLowest = if (pureBlack) Color.Black else Color(0xFF050D09),
-    surfaceContainerLow = if (pureBlack) Color(0xFF070F0B) else Color(0xFF0A1610),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0E0E10),
     surfaceContainer = surface,
     surfaceContainerHigh = TuneifyTokens.Dark.Elevated,
     surfaceContainerHighest = TuneifyTokens.Dark.SurfaceHigh,
-    // Deliberately NOT near-white: a bright outline on every card is what made dark mode
-    // unreadable before. Cards get tonal separation; only interactive elements get this outline.
     outline = TuneifyTokens.Dark.Border,
     outlineVariant = TuneifyTokens.Dark.BorderSubtle,
-    inverseSurface = Color(0xFFE9F3E6),
-    inverseOnSurface = Color(0xFF0C1A12),
-    error = Color(0xFFFF6B62),
-    onError = Color(0xFF3A0A07),
-    errorContainer = Color(0xFF4A1512),
-    onErrorContainer = Color(0xFFFFB4AD),
+    inverseSurface = Color.White,
+    inverseOnSurface = Color.Black,
+    error = Color(0xFFFF5449),
+    onError = Color.Black,
+    errorContainer = Color(0xFF3A1210),
+    onErrorContainer = Color(0xFFFFD6D3),
     scrim = Color.Black,
   )
 }
@@ -176,8 +169,8 @@ fun echomusicTheme(
       }
     }
 
-  val brandFont = selectedFont ?: OutfitFontFamily
-  val plainFont = selectedFont ?: FontFamily.Default
+  val brandFont = selectedFont ?: AlataFontFamily
+  val plainFont = selectedFont ?: InstrumentSansFontFamily
 
   val colorScheme =
     remember(darkTheme, pureBlack, themeColor) {

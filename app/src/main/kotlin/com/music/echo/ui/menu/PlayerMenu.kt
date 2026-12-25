@@ -642,7 +642,7 @@ fun PlayerMenu(
       )
     }
 
-    // Usability hierarchy: Prominent Download option at the very top of menu
+    // Usability hierarchy: Prominent Download & Export options at the very top of menu
     item {
       Material3MenuGroup(
         items =
@@ -711,6 +711,72 @@ fun PlayerMenu(
                   }
                 )
               }
+            },
+            when {
+              isExported ->
+                Material3MenuItemData(
+                  title = { Text(text = stringResource(R.string.action_exported)) },
+                  icon = {
+                    Icon(
+                      painter = painterResource(R.drawable.folder_managed),
+                      contentDescription = null,
+                      modifier = Modifier.size(24.dp)
+                    )
+                  },
+                  onClick = { showReExportDialog = true }
+                )
+              isExporting ->
+                Material3MenuItemData(
+                  title = {
+                    Text(text = "${stringResource(R.string.exporting)} $exportProgress%")
+                  },
+                  icon = {
+                    CircularProgressIndicator(
+                      progress = { exportProgress / 100f },
+                      modifier = Modifier.size(24.dp),
+                      strokeWidth = 2.dp,
+                      trackColor =
+                        androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                  },
+                  onClick = {}
+                )
+              else ->
+                Material3MenuItemData(
+                  title = { Text(text = stringResource(R.string.action_export)) },
+                  description = { Text(text = stringResource(R.string.export_desc)) },
+                  icon = {
+                    Icon(
+                      painter = painterResource(R.drawable.file_export),
+                      contentDescription = null,
+                      modifier = Modifier.size(24.dp)
+                    )
+                  },
+                  onClick = {
+                    if (exportDirectoryUri.isBlank()) {
+                      android.widget.Toast.makeText(
+                          context,
+                          context.getString(R.string.export_directory_not_set),
+                          android.widget.Toast.LENGTH_SHORT
+                        )
+                        .show()
+                      onDismiss()
+                      playerBottomSheetState.collapseSoft()
+                      navController.navigate("settings/storage")
+                    } else {
+                      onDismiss()
+                      echo.music.iad1tya.playback.AudioExportService.start(
+                        context = context,
+                        songId = mediaMetadata.id,
+                        songTitle = mediaMetadata.title,
+                        songArtist = artists.joinToString(", ") { it.name },
+                        songAlbum = mediaMetadata.album?.title ?: "",
+                        artworkUrl = mediaMetadata.thumbnailUrl ?: "",
+                        targetDirectoryUri = exportDirectoryUri
+                      )
+                    }
+                  }
+                )
             }
           )
       )
@@ -911,79 +977,6 @@ fun PlayerMenu(
             }
           }
       )
-    }
-
-    if (enableExportAsMp3) {
-      item { Spacer(modifier = Modifier.height(12.dp)) }
-      item {
-        Material3MenuGroup(
-          items =
-            listOf(
-              when {
-                isExported ->
-                  Material3MenuItemData(
-                    title = { Text(text = stringResource(R.string.action_exported)) },
-                    icon = {
-                      Icon(
-                        painter = painterResource(R.drawable.folder_managed),
-                        contentDescription = null
-                      )
-                    },
-                    onClick = { showReExportDialog = true }
-                  )
-                isExporting ->
-                  Material3MenuItemData(
-                    title = {
-                      Text(text = "${stringResource(R.string.exporting)} $exportProgress%")
-                    },
-                    icon = {
-                      CircularProgressIndicator(
-                        progress = { exportProgress / 100f },
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        trackColor =
-                          androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
-                      )
-                    },
-                    onClick = {}
-                  )
-                else ->
-                  Material3MenuItemData(
-                    title = { Text(text = stringResource(R.string.action_export)) },
-                    description = { Text(text = stringResource(R.string.export_desc)) },
-                    icon = {
-                      Icon(
-                        painter = painterResource(R.drawable.file_export),
-                        contentDescription = null,
-                      )
-                    },
-                    onClick = {
-                      if (exportDirectoryUri.isBlank()) {
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.export_directory_not_set),
-                            android.widget.Toast.LENGTH_SHORT
-                          )
-                          .show()
-                        onDismiss()
-                      } else {
-                        onDismiss()
-                        echo.music.iad1tya.playback.AudioExportService.start(
-                          context = context,
-                          songId = mediaMetadata.id,
-                          songTitle = mediaMetadata.title,
-                          songArtist = artists.joinToString(", ") { it.name },
-                          songAlbum = mediaMetadata.album?.title ?: "",
-                          artworkUrl = mediaMetadata.thumbnailUrl ?: "",
-                          targetDirectoryUri = exportDirectoryUri
-                        )
-                      }
-                    }
-                  )
-              }
-            )
-        )
-      }
     }
 
     item { Spacer(modifier = Modifier.height(12.dp)) }

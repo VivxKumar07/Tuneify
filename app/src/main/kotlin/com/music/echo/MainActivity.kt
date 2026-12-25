@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -403,13 +404,18 @@ class MainActivity : ComponentActivity() {
   @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
   @OptIn(ExperimentalMaterial3Api::class)
   override fun onCreate(savedInstanceState: Bundle?) {
-    installSplashScreen()
+    installSplashScreen().apply {
+      setKeepOnScreenCondition { false }
+      setOnExitAnimationListener { splashViewProvider -> splashViewProvider.remove() }
+    }
     super.onCreate(savedInstanceState)
 
-    try {
-      startService(Intent(this, echo.music.iad1tya.playback.MusicService::class.java))
-    } catch (e: Exception) {
-      timber.log.Timber.e(e, "Failed to pre-start MusicService for warmup")
+    window.decorView.post {
+      try {
+        startService(Intent(this, echo.music.iad1tya.playback.MusicService::class.java))
+      } catch (e: Exception) {
+        timber.log.Timber.e(e, "Failed to pre-start MusicService for warmup")
+      }
     }
 
     window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -711,10 +717,40 @@ class MainActivity : ComponentActivity() {
 
     var themeColor by
       rememberSaveable(stateSaver = ColorSaver) { mutableStateOf(selectedThemeColor) }
+    var ambientAlbumColor by
+      rememberSaveable(stateSaver = ColorSaver) { mutableStateOf(Color.Unspecified) }
 
     LaunchedEffect(selectedThemeColor) {
       if (!enableDynamicTheme) {
         themeColor = selectedThemeColor
+      }
+    }
+
+    // Always track the mini-player's album art color for the YT Music-style top ambient light
+    LaunchedEffect(playerConnection) {
+      val conn = playerConnection ?: return@LaunchedEffect
+      conn.service.currentMediaMetadata.collectLatest { song ->
+        val thumb = song?.thumbnailUrl
+        if (!thumb.isNullOrBlank()) {
+          withContext(Dispatchers.IO) {
+            try {
+              val result = imageLoader.execute(
+                ImageRequest.Builder(this@MainActivity)
+                  .data(thumb)
+                  .allowHardware(false)
+                  .memoryCachePolicy(CachePolicy.ENABLED)
+                  .diskCachePolicy(CachePolicy.ENABLED)
+                  .crossfade(false)
+                  .build()
+              )
+              ambientAlbumColor = result.image?.toBitmap()?.extractThemeColor() ?: Color.Unspecified
+            } catch (_: Exception) {
+              ambientAlbumColor = Color.Unspecified
+            }
+          }
+        } else {
+          ambientAlbumColor = Color.Unspecified
+        }
       }
     }
 
@@ -1258,6 +1294,7 @@ class MainActivity : ComponentActivity() {
           LocalSyncUtils provides syncUtils,
           LocalListenTogetherManager provides listenTogetherManager,
           LocalDynamicAccentColor provides (themeColor.takeIf { it != Color.Unspecified } ?: TuneifyGlassTokens.VoltLime),
+          echo.music.iad1tya.ui.component.glass.LocalAmbientAlbumColor provides ambientAlbumColor,
           LocalTuneiAnchorState provides remember { TuneiAnchorState() },
         ) {
           Scaffold(
@@ -1709,6 +1746,13 @@ class MainActivity : ComponentActivity() {
                     if (activeSystems == 0) showPartyBomb = false
                   }
                 }
+            )
+          }
+
+          var showIntroAnimation by rememberSaveable { mutableStateOf(true) }
+          if (showIntroAnimation) {
+            echo.music.iad1tya.ui.component.TuneifyIntroOverlay(
+              onFinished = { showIntroAnimation = false }
             )
           }
         }

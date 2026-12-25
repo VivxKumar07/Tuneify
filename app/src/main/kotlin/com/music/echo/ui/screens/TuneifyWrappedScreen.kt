@@ -106,8 +106,12 @@ fun TuneifyWrappedScreen(navController: NavController) {
   }
 
   val pagerState = rememberPagerState(pageCount = { 5 })
+  val isNeutral = accentColor == Color.White || accentColor == Color.Unspecified ||
+    (kotlin.math.abs(accentColor.red - accentColor.green) < 0.04f &&
+      kotlin.math.abs(accentColor.green - accentColor.blue) < 0.04f)
+  val wrapAccent = if (isNeutral) Color(0xFF8B73FF) else accentColor
 
-  DynamicArtworkBackground(accentColor = accentColor) {
+  DynamicArtworkBackground(accentColor = wrapAccent) {
     Box(modifier = Modifier.fillMaxSize()) {
       HorizontalPager(
         state = pagerState,
@@ -116,20 +120,62 @@ fun TuneifyWrappedScreen(navController: NavController) {
         Box(
           modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 96.dp),
+            .padding(horizontal = 22.dp, vertical = 92.dp),
           contentAlignment = Alignment.Center
         ) {
           when (page) {
             0 -> {
-              // Slide 1: Intro
+              // Slide 1: Editorial Hero Card
               Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clip(RoundedCornerShape(28.dp))
+                  .background(
+                    Brush.verticalGradient(
+                      listOf(
+                        wrapAccent.copy(alpha = 0.28f),
+                        Color(0xCC121218),
+                        Color(0xEE0B0B0F)
+                      )
+                    )
+                  )
+                  .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(28.dp))
+                  .padding(horizontal = 24.dp, vertical = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
               ) {
-                TuneifyWaveformLogo(accentColor = accentColor, showText = false)
-                Spacer(Modifier.height(22.dp))
-                GlassPill(text = "2026 WRAP-UP", selected = true, onClick = {}, accentColor = accentColor)
-                Spacer(Modifier.height(18.dp))
+                Box(
+                  modifier = Modifier
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(wrapAccent.copy(alpha = 0.22f))
+                    .border(1.dp, wrapAccent.copy(alpha = 0.45f), RoundedCornerShape(24.dp)),
+                  contentAlignment = Alignment.Center
+                ) {
+                  androidx.compose.foundation.Image(
+                    painter = painterResource(R.drawable.tunei_wrap2026_0),
+                    contentDescription = "2026 Wrapped",
+                    modifier = Modifier.size(74.dp),
+                    contentScale = ContentScale.Fit
+                  )
+                }
+                Spacer(Modifier.height(20.dp))
+                Box(
+                  modifier = Modifier
+                    .clip(CircleShape)
+                    .background(wrapAccent.copy(alpha = 0.24f))
+                    .border(0.75.dp, wrapAccent.copy(alpha = 0.50f), CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                  Text(
+                    text = "2026 WRAP-UP",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
+                  )
+                }
+                Spacer(Modifier.height(16.dp))
                 Text(
                   text = "Your Year\nwith Tuneify",
                   color = Color.White,
@@ -138,17 +184,56 @@ fun TuneifyWrappedScreen(navController: NavController) {
                   lineHeight = 42.sp,
                   textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                   text = "${totalMinutes} minutes streamed across ${uniqueSongsCount} unique tracks.",
                   color = Color.White.copy(alpha = 0.78f),
-                  fontSize = 16.sp,
+                  fontSize = 15.sp,
+                  lineHeight = 22.sp,
                   textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(22.dp))
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                  Column(
+                    modifier = Modifier
+                      .weight(1f)
+                      .clip(RoundedCornerShape(16.dp))
+                      .background(Color(0x18FFFFFF))
+                      .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                  ) {
+                    Text(
+                      text = "${totalHours}h ${totalMinutes % 60}m",
+                      color = Color.White,
+                      fontSize = 18.sp,
+                      fontWeight = FontWeight.Bold
+                    )
+                    Text(text = "Listened", color = Color(0xFF9E9EA8), fontSize = 11.sp)
+                  }
+                  Column(
+                    modifier = Modifier
+                      .weight(1f)
+                      .clip(RoundedCornerShape(16.dp))
+                      .background(Color(0x18FFFFFF))
+                      .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                  ) {
+                    Text(
+                      text = "$uniqueSongsCount",
+                      color = Color.White,
+                      fontSize = 18.sp,
+                      fontWeight = FontWeight.Bold
+                    )
+                    Text(text = "Tracks", color = Color(0xFF9E9EA8), fontSize = 11.sp)
+                  }
+                }
+                Spacer(Modifier.height(22.dp))
                 Text(
-                  text = "Swipe left to explore your story →",
-                  color = accentColor,
+                  text = "Swipe to explore your story →",
+                  color = wrapAccent,
                   fontSize = 13.sp,
                   fontWeight = FontWeight.SemiBold
                 )

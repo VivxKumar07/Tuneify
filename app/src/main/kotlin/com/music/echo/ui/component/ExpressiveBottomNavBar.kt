@@ -81,13 +81,18 @@ fun ExpressiveBottomNavBar(
   // Perfect pill container shape
   val navShape = CircleShape
   val containerBrush = if (pureBlack) {
-    Brush.verticalGradient(listOf(Color(0xE0121614), Color(0xF5050806)))
+    Brush.verticalGradient(
+      listOf(
+        dynamicGlassSurface(dynamicAccent, alpha = 0.86f, tintWeight = 0.22f),
+        dynamicGlassSurface(dynamicAccent, alpha = 0.94f, tintWeight = 0.14f)
+      )
+    )
   } else {
     Brush.verticalGradient(
       listOf(
-        dynamicGlassSurface(dynamicAccent, alpha = 0.34f, tintWeight = 0.16f),
-        dynamicGlassSurface(dynamicAccent, alpha = 0.22f, tintWeight = 0.14f),
-        dynamicGlassSurface(dynamicAccent, alpha = 0.26f, tintWeight = 0.14f)
+        dynamicGlassSurface(dynamicAccent, alpha = 0.82f, tintWeight = 0.24f),
+        dynamicGlassSurface(dynamicAccent, alpha = 0.90f, tintWeight = 0.18f),
+        dynamicGlassSurface(dynamicAccent, alpha = 0.94f, tintWeight = 0.20f)
       )
     )
   }

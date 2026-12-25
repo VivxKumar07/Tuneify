@@ -1716,14 +1716,35 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
     return scope.launch(SilentHandler) {
       val initialStatus =
-        withContext(Dispatchers.IO) {
-          queue
-            .getInitialStatus()
-            .filterExplicit(dataStore.get(HideExplicitKey, false))
-            .filterVideoSongs(
-              dataStore.get(HideVideoSongsKey, false) ||
-                dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
-            )
+        try {
+          withContext(Dispatchers.IO) {
+            queue
+              .getInitialStatus()
+              .filterExplicit(dataStore.get(HideExplicitKey, false))
+              .filterVideoSongs(
+                dataStore.get(HideVideoSongsKey, false) ||
+                  dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
+              )
+          }
+        } catch (e: Exception) {
+          Timber.tag(TAG).w(e, "Failed to load queue initial status, falling back to offline downloaded queue")
+          val preload = queue.preloadItem
+          if (preload == null) return@launch
+          val offlineFallbackItems =
+            withContext(Dispatchers.IO) {
+              val downloaded = database.downloadedSongsByNameAsc().firstOrNull().orEmpty()
+              val merged = mutableListOf(preload.toMediaItem())
+              downloaded.forEach { s ->
+                if (s.id != preload.id) merged.add(s.toMediaItem())
+              }
+              merged
+            }
+          Queue.Status(
+            title = queue.preloadItem?.title,
+            items = offlineFallbackItems,
+            mediaItemIndex = 0,
+            position = 0L,
+          )
         }
       if (queue.preloadItem != null && player.playbackState == STATE_IDLE) return@launch
       if (initialStatus.title != null) {

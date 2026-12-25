@@ -255,9 +255,13 @@ fun TopPlaylistScreen(
   Box(
     modifier = Modifier.fillMaxSize(),
   ) {
+    val baseInsets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
     LazyColumn(
       state = state,
-      contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+      contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        top = baseInsets.calculateTopPadding() + echo.music.iad1tya.constants.AppBarHeight,
+        bottom = baseInsets.calculateBottomPadding()
+      ),
     ) {
       if (songs != null) {
         if (songs!!.isEmpty()) {

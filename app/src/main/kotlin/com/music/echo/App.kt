@@ -94,11 +94,14 @@ class App : Application(), SingletonImageLoader.Factory {
     CrashHandler.install(this)
 
     AppContextHolder.initialize(this)
-    echo.music.iad1tya.utils.cipher.CipherDeobfuscator.initialize(this)
-    echo.music.iad1tya.utils.YTPlayerUtils.initialize()
 
     if (BuildConfig.DEBUG) {
       Timber.plant(Timber.DebugTree())
+    }
+
+    applicationScope.launch(Dispatchers.IO) {
+      echo.music.iad1tya.utils.cipher.CipherDeobfuscator.initialize(this@App)
+      echo.music.iad1tya.utils.YTPlayerUtils.initialize()
     }
 
     applicationScope.launch(Dispatchers.IO) {
@@ -109,7 +112,7 @@ class App : Application(), SingletonImageLoader.Factory {
               it[MaxImageCacheSizeKey]
             } catch (e: Exception) {
               null
-            }) ?: 512
+            }) ?: 128
           }
           .first()
     }
@@ -340,25 +343,13 @@ class App : Application(), SingletonImageLoader.Factory {
   @Volatile private var cachedCoilCacheSize: Int? = null
 
   override fun newImageLoader(context: PlatformContext): ImageLoader {
-    val cacheSize =
-      cachedCoilCacheSize
-        ?: runBlocking {
-          dataStore.data
-            .map {
-              (try {
-                it[MaxImageCacheSizeKey]
-              } catch (e: Exception) {
-                null
-              }) ?: 512
-            }
-            .first()
-        }
+    val cacheSize = cachedCoilCacheSize ?: 128
     return ImageLoader.Builder(this)
       .apply {
-        crossfade(true)
+        crossfade(false)
         allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
 
-        memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
+        memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.20).build() }
         if (cacheSize == 0) {
           diskCachePolicy(CachePolicy.DISABLED)
         } else {

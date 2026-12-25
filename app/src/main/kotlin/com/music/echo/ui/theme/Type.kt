@@ -10,6 +10,58 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.R
 
+val AlataFontFamily =
+  FontFamily(
+    Font(resId = R.font.alata, weight = FontWeight.Normal),
+    Font(resId = R.font.alata, weight = FontWeight.Medium),
+    Font(resId = R.font.alata, weight = FontWeight.Bold),
+  )
+
+@OptIn(ExperimentalTextApi::class)
+val InstrumentSansFontFamily =
+  FontFamily(
+    Font(
+      resId = R.font.instrument_sans,
+      weight = FontWeight.Normal,
+      variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+    ),
+    Font(
+      resId = R.font.instrument_sans,
+      weight = FontWeight.Medium,
+      variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+    ),
+    Font(
+      resId = R.font.instrument_sans,
+      weight = FontWeight.SemiBold,
+      variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+    ),
+    Font(
+      resId = R.font.instrument_sans,
+      weight = FontWeight.Bold,
+      variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+    ),
+  )
+
+@OptIn(ExperimentalTextApi::class)
+val SourceCodeProFontFamily =
+  FontFamily(
+    Font(
+      resId = R.font.source_code_pro,
+      weight = FontWeight.Normal,
+      variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+    ),
+    Font(
+      resId = R.font.source_code_pro,
+      weight = FontWeight.Medium,
+      variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+    ),
+    Font(
+      resId = R.font.source_code_pro,
+      weight = FontWeight.SemiBold,
+      variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+    ),
+  )
+
 @OptIn(ExperimentalTextApi::class)
 val GoogleSansFontFamily =
   FontFamily(

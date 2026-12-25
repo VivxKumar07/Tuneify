@@ -64,13 +64,18 @@ class SuggestionsViewModel @Inject constructor() : ViewModel() {
       }
 
       try {
+        var fetchedTracks: List<SuggestionTrack>? = null
+        var fetchedArtists: List<SuggestionArtist>? = null
+        var fetchedAlbums: List<SuggestionAlbum>? = null
+        var fetchedVideos: List<SuggestionTrack>? = null
+
         coroutineScope {
           launch {
             try {
               val tracks = AppleMusicScraper.fetchTopSongs(resolvedCode)
               if (tracks.isNotEmpty()) {
-                _suggestionTracks.value = tracks
-                _suggestionArtists.value = AppleMusicScraper.getTrendingArtists(tracks)
+                fetchedTracks = tracks
+                fetchedArtists = AppleMusicScraper.getTrendingArtists(tracks)
               }
             } catch (e: Exception) {
               Log.e("SuggestionsViewModel", "Failed to fetch songs", e)
@@ -81,7 +86,7 @@ class SuggestionsViewModel @Inject constructor() : ViewModel() {
             try {
               val albums = AppleMusicScraper.fetchTopAlbums(resolvedCode)
               if (albums.isNotEmpty()) {
-                _suggestionAlbums.value = albums
+                fetchedAlbums = albums
               }
             } catch (e: Exception) {
               Log.e("SuggestionsViewModel", "Failed to fetch albums", e)
@@ -92,13 +97,20 @@ class SuggestionsViewModel @Inject constructor() : ViewModel() {
             try {
               val videos = AppleMusicScraper.fetchTopVideos(resolvedCode)
               if (videos.isNotEmpty()) {
-                _suggestionVideos.value = videos
+                fetchedVideos = videos
               }
             } catch (e: Exception) {
               Log.e("SuggestionsViewModel", "Failed to fetch videos", e)
             }
           }
         }
+
+        // Publish fetched sections together so cards never pop in and jump downward when an
+        // earlier section arrives after a later one.
+        _suggestionTracks.value = fetchedTracks
+        _suggestionArtists.value = fetchedArtists
+        _suggestionAlbums.value = fetchedAlbums
+        _suggestionVideos.value = fetchedVideos
 
         currentLoadedRegion = resolvedCode
 

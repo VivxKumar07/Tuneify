@@ -85,9 +85,9 @@ fun StorageSettings(
   val songCacheString = stringResource(R.string.song_cache).lowercase()
   val imageCacheString = stringResource(R.string.image_cache).lowercase()
   val (maxImageCacheSize, onMaxImageCacheSizeChange) =
-    rememberPreference(key = MaxImageCacheSizeKey, defaultValue = 512)
+    rememberPreference(key = MaxImageCacheSizeKey, defaultValue = 128)
   val (maxSongCacheSize, onMaxSongCacheSizeChange) =
-    rememberPreference(key = MaxSongCacheSizeKey, defaultValue = 1024)
+    rememberPreference(key = MaxSongCacheSizeKey, defaultValue = 256)
   val (exportDirectoryUri, onExportDirectoryUriChange) =
     rememberPreference(
       key = ExportDirectoryUriKey,
@@ -346,14 +346,78 @@ fun StorageSettings(
 
     Spacer(modifier = Modifier.height(16.dp))
 
+    var showSongCacheLimitDialog by remember { mutableStateOf(false) }
+    var showImageCacheLimitDialog by remember { mutableStateOf(false) }
+
+    if (showSongCacheLimitDialog) {
+      val options = listOf(64, 128, 256, 512, 1024)
+      AlertDialog(
+        onDismissRequest = { showSongCacheLimitDialog = false },
+        title = { Text("Max song cache size") },
+        text = {
+          Column {
+            options.forEach { sizeMb ->
+              val label = if (sizeMb >= 1024) "${sizeMb / 1024} GB" else "$sizeMb MB"
+              TextButton(
+                onClick = {
+                  onMaxSongCacheSizeChange(sizeMb)
+                  showSongCacheLimitDialog = false
+                }
+              ) {
+                Text(if (maxSongCacheSize == sizeMb) "$label (Current)" else label)
+              }
+            }
+          }
+        },
+        confirmButton = {
+          TextButton(onClick = { showSongCacheLimitDialog = false }) {
+            Text(stringResource(android.R.string.cancel))
+          }
+        }
+      )
+    }
+
+    if (showImageCacheLimitDialog) {
+      val options = listOf(32, 64, 128, 256, 512)
+      AlertDialog(
+        onDismissRequest = { showImageCacheLimitDialog = false },
+        title = { Text("Max image cache size") },
+        text = {
+          Column {
+            options.forEach { sizeMb ->
+              TextButton(
+                onClick = {
+                  onMaxImageCacheSizeChange(sizeMb)
+                  showImageCacheLimitDialog = false
+                }
+              ) {
+                Text(if (maxImageCacheSize == sizeMb) "$sizeMb MB (Current)" else "$sizeMb MB")
+              }
+            }
+          }
+        },
+        confirmButton = {
+          TextButton(onClick = { showImageCacheLimitDialog = false }) {
+            Text(stringResource(android.R.string.cancel))
+          }
+        }
+      )
+    }
+
     Material3SettingsGroup(
       scrollState = scrollState,
       title = stringResource(R.string.song_cache),
       items =
         listOf(
           Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_song_cache)),
             icon = painterResource(R.drawable.cached),
+            title = { Text("Max song cache size") },
+            description = { Text(if (maxSongCacheSize >= 1024) "${maxSongCacheSize / 1024} GB" else "$maxSongCacheSize MB") },
+            onClick = { showSongCacheLimitDialog = true }
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.clear_song_cache)),
+            icon = painterResource(R.drawable.clear_all),
             title = { Text(stringResource(R.string.clear_song_cache)) },
             description = { Text("${formatFileSize(playerCacheSize)} used") },
             onClick = { clearCacheDialog = true }
@@ -369,8 +433,14 @@ fun StorageSettings(
       items =
         listOf(
           Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.clear_image_cache)),
             icon = painterResource(R.drawable.image),
+            title = { Text("Max image cache size") },
+            description = { Text("$maxImageCacheSize MB") },
+            onClick = { showImageCacheLimitDialog = true }
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.clear_image_cache)),
+            icon = painterResource(R.drawable.clear_all),
             title = { Text(stringResource(R.string.clear_image_cache)) },
             description = { Text("${formatFileSize(imageCacheSize)} used") },
             onClick = { clearImageCacheDialog = true }
