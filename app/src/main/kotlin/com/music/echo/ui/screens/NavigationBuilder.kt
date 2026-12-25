@@ -507,6 +507,65 @@ fun NavGraphBuilder.navigationBuilder(
         scrollBehavior = scrollBehavior
     )
   }
+  composable("settings/audio_lab") {
+    com.music.echo.ui.screens.settings.AudioLabScreen(navController, scrollBehavior)
+  }
+  composable("settings/transitions") {
+    echo.music.iad1tya.ui.screens.settings.TransitionsSettings(navController, scrollBehavior)
+  }
+  composable("settings/music_flow") {
+    echo.music.iad1tya.ui.screens.settings.MusicFlowSettings(navController, scrollBehavior)
+  }
+  composable("music_flow") {
+    echo.music.iad1tya.ui.screens.musicflow.MusicFlowScreen(navController)
+  }
+  composable("podcasts") {
+    echo.music.iad1tya.ui.screens.podcast.PodcastsScreen(navController = navController)
+  }
+  composable("podcast_video") {
+    echo.music.iad1tya.ui.screens.podcast.PodcastVideoScreen(navController)
+  }
+  composable("disliked_songs") {
+    echo.music.iad1tya.ui.screens.settings.DislikedSongsScreen(navController)
+  }
+  composable("settings/troubleshoot") {
+    echo.music.iad1tya.ui.screens.settings.TroubleshootScreen(navController, scrollBehavior)
+  }
+  composable("settings/echo_connect") {
+    echo.music.iad1tya.ui.screens.settings.EchoConnectSettingsScreen(navController, scrollBehavior)
+  }
+  composable("settings/cloud/navidrome/login") {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val entryPoint = dagger.hilt.android.EntryPointAccessors.fromApplication(
+      context.applicationContext,
+      com.music.echo.cloud.CloudEntryPoint::class.java,
+    )
+    com.music.echo.ui.screens.settings.cloud.NavidromeLoginScreen(navController, entryPoint.navidromeRepository())
+  }
+  composable("settings/cloud/navidrome") {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val entryPoint = dagger.hilt.android.EntryPointAccessors.fromApplication(
+      context.applicationContext,
+      com.music.echo.cloud.CloudEntryPoint::class.java,
+    )
+    com.music.echo.ui.screens.settings.cloud.NavidromeDashboardScreen(navController, entryPoint.navidromeRepository())
+  }
+  composable("settings/cloud/jellyfin/login") {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val entryPoint = dagger.hilt.android.EntryPointAccessors.fromApplication(
+      context.applicationContext,
+      com.music.echo.cloud.CloudEntryPoint::class.java,
+    )
+    com.music.echo.ui.screens.settings.cloud.JellyfinLoginScreen(navController, entryPoint.jellyfinRepository())
+  }
+  composable("settings/cloud/jellyfin") {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val entryPoint = dagger.hilt.android.EntryPointAccessors.fromApplication(
+      context.applicationContext,
+      com.music.echo.cloud.CloudEntryPoint::class.java,
+    )
+    com.music.echo.ui.screens.settings.cloud.JellyfinDashboardScreen(navController, entryPoint.jellyfinRepository())
+  }
   composable("settings/discord") {
     echo.music.iad1tya.ui.screens.settings.DiscordSettings(navController, scrollBehavior)
   }

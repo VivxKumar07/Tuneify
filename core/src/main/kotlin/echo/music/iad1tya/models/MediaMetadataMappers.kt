@@ -37,6 +37,7 @@ fun Song.toMediaMetadata() =
     explicit = song.explicit,
     musicVideoType = if (song.isVideo) "MUSIC_VIDEO_TYPE_OMV" else null,
     suggestedBy = null,
+    counterpartVideoId = null,
     source = QueueItemSource.USER,
   )
 
@@ -54,5 +55,6 @@ fun SongItem.toMediaMetadata() =
     libraryAddToken = libraryAddToken,
     libraryRemoveToken = libraryRemoveToken,
     suggestedBy = null,
+    counterpartVideoId = counterpartVideoId,
     source = QueueItemSource.USER
   )

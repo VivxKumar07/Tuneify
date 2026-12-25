@@ -26,6 +26,7 @@ data class MediaMetadata(
   val libraryAddToken: String? = null,
   val libraryRemoveToken: String? = null,
   val suggestedBy: String? = null,
+  val counterpartVideoId: String? = null,
   val source: QueueItemSource = QueueItemSource.USER,
 ) : Serializable {
   val isVideoSong: Boolean

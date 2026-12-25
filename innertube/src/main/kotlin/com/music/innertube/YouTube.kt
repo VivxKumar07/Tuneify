@@ -1803,9 +1803,7 @@ object YouTube {
           ?.text
       val items =
         playlistPanelRenderer.contents.mapNotNull { content ->
-          content.playlistPanelVideoRenderer?.let(NextPage::fromPlaylistPanelVideoRenderer)?.let {
-            it to content.playlistPanelVideoRenderer.selected
-          }
+          NextPage.fromPlaylistPanelContent(content)
         }
       val songs = items.map { it.first }
       val currentIndex = items.indexOfFirst { it.second }.takeIf { it != -1 }
@@ -2073,11 +2071,54 @@ object YouTube {
       .body<GetQueueResponse>()
       .queueDatas
       .mapNotNull {
-        it.content.playlistPanelVideoRenderer?.let { renderer ->
-          NextPage.fromPlaylistPanelVideoRenderer(renderer)
-        }
+        NextPage.fromPlaylistPanelContent(it.content)?.first
       }
   }
+
+  suspend fun counterpartVideoId(videoId: String): String? = runCatching {
+    val response =
+      innerTube
+        .next(
+          WEB_REMIX,
+          videoId = videoId,
+          playlistId = null,
+          playlistSetVideoId = null,
+          index = null,
+          params = null,
+        )
+        .body<NextResponse>()
+    val contents =
+      response.contents.singleColumnMusicWatchNextResultsRenderer
+        ?.tabbedRenderer
+        ?.watchNextTabbedResultsRenderer
+        ?.tabs
+        ?.firstOrNull()
+        ?.tabRenderer
+        ?.content
+        ?.musicQueueRenderer
+        ?.content
+        ?.playlistPanelRenderer
+        ?.contents
+        .orEmpty()
+    for (content in contents) {
+      val wrapper = content.playlistPanelVideoWrapperRenderer ?: continue
+      val primaryId = wrapper.primaryRenderer?.playlistPanelVideoRenderer?.videoId
+      val counterpartId =
+        wrapper.counterpart
+          ?.firstOrNull()
+          ?.counterpartRenderer
+          ?.playlistPanelVideoRenderer
+          ?.videoId
+          ?.takeIf { it.isNotBlank() }
+      if (primaryId == videoId && counterpartId != null) {
+        return@runCatching counterpartId
+      }
+      if (counterpartId == videoId && !primaryId.isNullOrBlank()) {
+        return@runCatching primaryId
+      }
+    }
+    null
+  }.getOrNull()
 
   suspend fun transcript(videoId: String): Result<String> = runCatching {
     val response = innerTube.getTranscript(WEB, videoId).body<GetTranscriptResponse>()

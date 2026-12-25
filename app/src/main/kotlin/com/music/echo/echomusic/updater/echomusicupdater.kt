@@ -632,8 +632,14 @@ private fun formatGitHubDate(githubDate: String): String =
   }
 
 fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
-  val latestVersionClean = latestVersion.removePrefix("b").removePrefix("v")
-  val currentVersionClean = currentVersion.removePrefix("b").removePrefix("v")
+  val latestTrimmed = latestVersion.trim()
+  val currentTrimmed = currentVersion.trim()
+
+  val latestNoPrefix = latestTrimmed.removePrefix("b").removePrefix("B").removePrefix("v").removePrefix("V")
+  val currentNoPrefix = currentTrimmed.removePrefix("b").removePrefix("B").removePrefix("v").removePrefix("V")
+
+  val latestVersionClean = latestNoPrefix.substringBefore("-").substringBefore("+")
+  val currentVersionClean = currentNoPrefix.substringBefore("-").substringBefore("+")
 
   val latestParts = latestVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
   val currentParts = currentVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
@@ -648,8 +654,8 @@ fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
   }
 
   if (latestVersionClean == currentVersionClean) {
-    val latestIsBeta = latestVersion.startsWith("b")
-    val currentIsBeta = currentVersion.startsWith("b")
+    val latestIsBeta = latestTrimmed.startsWith("b", ignoreCase = true) || latestNoPrefix.contains("-")
+    val currentIsBeta = currentTrimmed.startsWith("b", ignoreCase = true) || currentNoPrefix.contains("-")
 
     if (currentIsBeta && !latestIsBeta) return true
   }
@@ -699,9 +705,7 @@ suspend fun checkForUpdate(
 
       val currentVersion = BuildConfig.VERSION_NAME
       val targetTagName = targetRelease.getString("tag_name")
-      val currentClean = currentVersion.removePrefix("b").removePrefix("v").trim()
-      val targetClean = targetTagName.removePrefix("b").removePrefix("v").trim()
-      val shouldShow = currentClean != targetClean
+      val shouldShow = isNewerVersion(targetTagName, currentVersion)
 
       if (shouldShow) {
         val changelogList = mutableListOf<ChangelogSection>()

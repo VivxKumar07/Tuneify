@@ -130,14 +130,27 @@ fun SearchScreen(navController: NavController, pureBlack: Boolean) {
   val focusSearchRequested by currentBackStackEntry?.savedStateHandle
     ?.getStateFlow("focusSearch", false)
     ?.collectAsState() ?: remember { mutableStateOf(false) }
+  val focusSearchNonce by currentBackStackEntry?.savedStateHandle
+    ?.getStateFlow("focusSearchNonce", 0L)
+    ?.collectAsState() ?: remember { mutableStateOf(0L) }
 
-  LaunchedEffect(focusSearchRequested) {
-    if (focusSearchRequested) {
+  LaunchedEffect(focusSearchRequested, focusSearchNonce) {
+    if (focusSearchRequested || focusSearchNonce != 0L) {
       searchActive = true
-      kotlinx.coroutines.delay(80)
-      focusRequester.requestFocus()
-      keyboardController?.show()
-      currentBackStackEntry?.savedStateHandle?.set("focusSearch", false)
+      var focused = false
+      val delays = longArrayOf(80L, 100L, 120L, 150L, 150L, 150L)
+      for (waitMs in delays) {
+        kotlinx.coroutines.delay(waitMs)
+        focused = runCatching { focusRequester.requestFocus() }.isSuccess
+        if (focused) break
+      }
+      if (focused) {
+        keyboardController?.show()
+      }
+      currentBackStackEntry?.savedStateHandle?.let { handle ->
+        handle["focusSearch"] = false
+        handle["focusSearchNonce"] = 0L
+      }
     }
   }
 

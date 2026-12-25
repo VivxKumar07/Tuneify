@@ -1,6 +1,7 @@
 package com.music.innertube.models
 
 import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
+import com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
 sealed class YTItem {
   abstract val id: String
@@ -35,10 +36,17 @@ data class SongItem(
   val setVideoId: String? = null,
   val libraryAddToken: String? = null,
   val libraryRemoveToken: String? = null,
-  val historyRemoveToken: String? = null
+  val historyRemoveToken: String? = null,
+  val counterpartVideoId: String? = null,
+  val publishedText: String? = null,
+  val playedPercent: Int? = null,
+  val description: String? = null,
 ) : YTItem() {
   val isVideoSong: Boolean
     get() = musicVideoType != null && musicVideoType != MUSIC_VIDEO_TYPE_ATV
+
+  val isPodcastEpisode: Boolean
+    get() = musicVideoType == MUSIC_VIDEO_TYPE_PODCAST_EPISODE
 
   override val shareLink: String
     get() = "https://share.echomusic.fun/watch?v=$id"
@@ -69,6 +77,7 @@ data class PlaylistItem(
   val shuffleEndpoint: WatchEndpoint?,
   val radioEndpoint: WatchEndpoint?,
   val isEditable: Boolean = false,
+  val isPodcast: Boolean = false,
 ) : YTItem() {
   override val explicit: Boolean
     get() = false

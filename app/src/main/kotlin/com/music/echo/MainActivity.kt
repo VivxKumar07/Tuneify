@@ -1384,9 +1384,14 @@ class MainActivity : ComponentActivity() {
                           }
                         }
                         try {
-                          navController.getBackStackEntry(Screens.Search.route).savedStateHandle["focusSearch"] = true
+                          val searchEntry = navController.getBackStackEntry(Screens.Search.route)
+                          searchEntry.savedStateHandle["focusSearch"] = true
+                          searchEntry.savedStateHandle["focusSearchNonce"] = System.nanoTime()
                         } catch (_: Exception) {
-                          navController.currentBackStackEntry?.savedStateHandle?.set("focusSearch", true)
+                          navController.currentBackStackEntry?.savedStateHandle?.let { handle ->
+                            handle["focusSearch"] = true
+                            handle["focusSearchNonce"] = System.nanoTime()
+                          }
                         }
                       } else {
                         onNavItemClick(screen, currentRoute == screen.route)

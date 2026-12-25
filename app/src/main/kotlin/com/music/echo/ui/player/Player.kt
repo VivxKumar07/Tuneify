@@ -1049,6 +1049,64 @@ fun BottomSheetPlayer(
 
   var showVideoMode by rememberSaveable { mutableStateOf(false) }
   var showFlowOverlay by remember { mutableStateOf(false) }
+  var resolvedVideoId by remember(mediaMetadata?.id) { mutableStateOf<String?>(null) }
+  var isResolvingVideoId by remember(mediaMetadata?.id) { mutableStateOf(false) }
+  var videoStartPositionMs by remember(mediaMetadata?.id) { mutableStateOf(0L) }
+  var lastVideoPositionMs by remember(mediaMetadata?.id) { mutableStateOf(0L) }
+
+  LaunchedEffect(mediaMetadata?.id) {
+    val meta = mediaMetadata ?: run {
+      resolvedVideoId = null
+      isResolvingVideoId = false
+      showVideoMode = false
+      return@LaunchedEffect
+    }
+    videoStartPositionMs = 0L
+    lastVideoPositionMs = 0L
+    isResolvingVideoId = true
+    val foundVideoId = withContext(Dispatchers.IO) {
+      if (meta.isVideoSong) {
+        return@withContext meta.id
+      }
+      if (!meta.counterpartVideoId.isNullOrBlank()) {
+        return@withContext meta.counterpartVideoId
+      }
+      val fromNext = try {
+        YouTube.counterpartVideoId(meta.id)
+      } catch (_: Exception) {
+        null
+      }
+      if (!fromNext.isNullOrBlank()) {
+        return@withContext fromNext
+      }
+      val title = meta.title.trim()
+      if (title.isNotEmpty()) {
+        val artist = meta.artists.firstOrNull()?.name.orEmpty().trim()
+        val query = "$title $artist".trim()
+        try {
+          val searchRes = YouTube.search(
+            query = query,
+            filter = YouTube.SearchFilter.FILTER_VIDEO
+          ).getOrNull()
+          val songResults = searchRes?.items?.filterIsInstance<com.music.innertube.models.SongItem>().orEmpty()
+          val preferred = songResults.firstOrNull { item ->
+            item.musicVideoType == "MUSIC_VIDEO_TYPE_OMV" ||
+              item.musicVideoType == "MUSIC_VIDEO_TYPE_UGC"
+          }
+          preferred?.id ?: songResults.firstOrNull()?.id ?: searchRes?.items?.firstOrNull()?.id
+        } catch (_: Exception) {
+          null
+        }
+      } else {
+        null
+      }
+    }
+    resolvedVideoId = foundVideoId?.takeIf { it.isNotBlank() }
+    isResolvingVideoId = false
+    if (resolvedVideoId == null && showVideoMode) {
+      showVideoMode = false
+    }
+  }
 
   val backgroundAlphaProvider = remember(state) { { state.progress.coerceIn(0f, 1f) } }
   val showCanvas by remember(state) { derivedStateOf { backgroundAlphaProvider() > 0.01f } }
@@ -2639,11 +2697,26 @@ fun BottomSheetPlayer(
               verticalAlignment = Alignment.CenterVertically
             ) {
               val isVideoActive = showVideoMode
+              val hasResolvedVideo = !resolvedVideoId.isNullOrBlank()
               Row(
                 modifier = Modifier
                   .clip(CircleShape)
                   .background(if (isVideoActive) Color.White else Color.Transparent)
-                  .clickable { showVideoMode = !showVideoMode }
+                  .graphicsLayer {
+                    alpha = if (hasResolvedVideo || isVideoActive) 1f else 0.45f
+                  }
+                  .clickable(enabled = hasResolvedVideo || isVideoActive) {
+                    if (!showVideoMode) {
+                      videoStartPositionMs = playerConnection.player.currentPosition.coerceAtLeast(0L)
+                      lastVideoPositionMs = videoStartPositionMs
+                      showVideoMode = true
+                    } else {
+                      if (lastVideoPositionMs > 0L) {
+                        playerConnection.player.seekTo(lastVideoPositionMs)
+                      }
+                      showVideoMode = false
+                    }
+                  }
                   .padding(horizontal = 14.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -2718,36 +2791,24 @@ fun BottomSheetPlayer(
               defaultValue = false
             )
 
-            if (showVideoMode && mediaMetadata != null) {
-              var videoCandidates by remember(mediaMetadata!!.id) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-              var candidateIndex by remember(mediaMetadata!!.id) { mutableStateOf(0) }
-              var videoLoading by remember(mediaMetadata!!.id) { mutableStateOf(true) }
-              var videoError by remember(mediaMetadata!!.id) { mutableStateOf(false) }
+            if (showVideoMode && mediaMetadata != null && !resolvedVideoId.isNullOrBlank()) {
+              val targetVideoId = resolvedVideoId!!
+              var videoCandidates by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+              var candidateIndex by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf(0) }
+              var videoLoading by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf(true) }
+              var videoError by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf(false) }
 
-              LaunchedEffect(mediaMetadata!!.id) {
+              LaunchedEffect(mediaMetadata!!.id, targetVideoId) {
                 videoCandidates = emptyList()
                 candidateIndex = 0
                 videoLoading = true
                 videoError = false
                 val collected = withContext(Dispatchers.IO) {
                   val meta = mediaMetadata ?: return@withContext emptyList()
-                  val title = meta.title
-                  val artist = meta.artists.firstOrNull()?.name.orEmpty()
-                  val candidateIds = mutableListOf(meta.id)
-
-                  // Also search for the official music video because many YouTube Music
-                  // tracks are audio-only ATV static art tracks.
-                  if (title.isNotBlank()) {
-                    try {
-                      val searchRes = YouTube.search(
-                        query = "$title $artist official music video".trim(),
-                        filter = YouTube.SearchFilter.FILTER_VIDEO
-                      ).getOrNull()
-                      val firstVid = searchRes?.items?.firstOrNull()?.id
-                      if (!firstVid.isNullOrBlank() && firstVid != meta.id) {
-                        candidateIds.add(firstVid)
-                      }
-                    } catch (_: Exception) {
+                  val candidateIds = buildList {
+                    add(targetVideoId)
+                    if (meta.id != targetVideoId && meta.isVideoSong) {
+                      add(meta.id)
                     }
                   }
 
@@ -2869,6 +2930,8 @@ fun BottomSheetPlayer(
                       videoUrl = activeCandidate.first,
                       userAgent = activeCandidate.second,
                       isPlaying = effectiveIsPlaying,
+                      initialPositionMs = videoStartPositionMs,
+                      onPositionChanged = { lastVideoPositionMs = it },
                       onError = {
                         if (candidateIndex + 1 < videoCandidates.size) {
                           candidateIndex += 1
@@ -3381,6 +3444,8 @@ private fun BackgroundVideoView(
   isPlaying: Boolean,
   modifier: Modifier = Modifier,
   userAgent: String = YouTubeClient.USER_AGENT_WEB,
+  initialPositionMs: Long = 0L,
+  onPositionChanged: ((Long) -> Unit)? = null,
   onError: (() -> Unit)? = null
 ) {
   val context = LocalContext.current
@@ -3467,6 +3532,10 @@ private fun BackgroundVideoView(
         )
         .build()
     exoPlayer.setMediaItem(mediaItem)
+    if (initialPositionMs > 0L) {
+      exoPlayer.seekTo(initialPositionMs)
+    }
+    exoPlayer.playWhenReady = isPlaying
     exoPlayer.prepare()
     // Advance to the next candidate if the stream stalls without rendering a frame.
     kotlinx.coroutines.delay(8_000L)
@@ -3476,6 +3545,17 @@ private fun BackgroundVideoView(
   }
 
   LaunchedEffect(isPlaying) { exoPlayer.playWhenReady = isPlaying }
+
+  LaunchedEffect(exoPlayer, isPlaying, onPositionChanged) {
+    if (onPositionChanged == null) return@LaunchedEffect
+    while (true) {
+      val pos = exoPlayer.currentPosition
+      if (pos > 0L) {
+        onPositionChanged(pos)
+      }
+      kotlinx.coroutines.delay(500L)
+    }
+  }
 
   val alpha by
     animateFloatAsState(

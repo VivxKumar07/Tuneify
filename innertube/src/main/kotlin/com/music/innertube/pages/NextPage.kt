@@ -3,6 +3,7 @@ package com.music.innertube.pages
 import com.music.innertube.models.Album
 import com.music.innertube.models.Artist
 import com.music.innertube.models.BrowseEndpoint
+import com.music.innertube.models.PlaylistPanelRenderer
 import com.music.innertube.models.PlaylistPanelVideoRenderer
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
@@ -21,7 +22,29 @@ data class NextResult(
 )
 
 object NextPage {
-  fun fromPlaylistPanelVideoRenderer(renderer: PlaylistPanelVideoRenderer): SongItem? {
+  fun fromPlaylistPanelContent(content: PlaylistPanelRenderer.Content): Pair<SongItem, Boolean>? {
+    val direct = content.playlistPanelVideoRenderer
+    if (direct != null) {
+      return fromPlaylistPanelVideoRenderer(direct)?.let { it to direct.selected }
+    }
+    val wrapper = content.playlistPanelVideoWrapperRenderer ?: return null
+    val primary = wrapper.primaryRenderer?.playlistPanelVideoRenderer ?: return null
+    val counterpartId =
+      wrapper.counterpart
+        ?.firstOrNull()
+        ?.counterpartRenderer
+        ?.playlistPanelVideoRenderer
+        ?.videoId
+        ?.takeIf { it.isNotBlank() }
+    return fromPlaylistPanelVideoRenderer(primary, counterpartVideoId = counterpartId)?.let {
+      it to primary.selected
+    }
+  }
+
+  fun fromPlaylistPanelVideoRenderer(
+    renderer: PlaylistPanelVideoRenderer,
+    counterpartVideoId: String? = null,
+  ): SongItem? {
     val longByLineRuns = renderer.longBylineText?.runs?.splitBySeparator() ?: return null
 
     // Extract library tokens using the new method that properly handles multiple toggle items
@@ -57,7 +80,8 @@ object NextPage {
           it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
         } != null,
       libraryAddToken = libraryTokens.addToken,
-      libraryRemoveToken = libraryTokens.removeToken
+      libraryRemoveToken = libraryTokens.removeToken,
+      counterpartVideoId = counterpartVideoId,
     )
   }
 }

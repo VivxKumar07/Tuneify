@@ -246,6 +246,114 @@ fun SettingsScreen(
           )
         )
       }
+      if ("audio lab".contains(searchLower) || "music quality".contains(searchLower) || "dsp".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_audio_lab),
+            iconBackgroundColor = TuneifyTokens.Teal,
+            title = { Text("Audio Lab & Quality") },
+            description = { Text("Signal path, reverb, spatial 8D & EQ") },
+            onClick = { navController.navigate("settings/audio_lab") }
+          )
+        )
+      }
+      if ("extensions".contains(searchLower) || "addons".contains(searchLower) || "lossless".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.extension),
+            iconBackgroundColor = TuneifyTokens.Mint,
+            title = { Text("Extensions") },
+            description = { Text("Audio sources, 320 kbps & lossless addons") },
+            onClick = { navController.navigate("settings/extensions") }
+          )
+        )
+      }
+      if ("podcasts".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.radio),
+            iconBackgroundColor = TuneifyTokens.Coral,
+            title = { Text("Podcasts") },
+            description = { Text("Browse shows, episodes & continue listening") },
+            onClick = { navController.navigate("podcasts") }
+          )
+        )
+      }
+      if ("transitions".contains(searchLower) || "crossmix".contains(searchLower) || "crossfade".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_mix_beta),
+            iconBackgroundColor = TuneifyTokens.Pink,
+            title = { Text("Transitions & Crossmix") },
+            description = { Text("Crossfade, automix style & transitions") },
+            onClick = { navController.navigate("settings/transitions") }
+          )
+        )
+      }
+      if ("music flow".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.graphic_eq),
+            iconBackgroundColor = TuneifyTokens.Amber,
+            title = { Text("Music Flow") },
+            description = { Text("Continuous feed, autoplay & lyrics") },
+            onClick = { navController.navigate("settings/music_flow") }
+          )
+        )
+      }
+      if ("echo connect".contains(searchLower) || "lan sync".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_echo_connect),
+            iconBackgroundColor = TuneifyTokens.Sky,
+            title = { Text("Connect (LAN Sync)") },
+            description = { Text("Cross-device local Wi-Fi sync") },
+            onClick = { navController.navigate("settings/echo_connect") }
+          )
+        )
+      }
+      if ("disliked".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.thumb_down),
+            iconBackgroundColor = TuneifyTokens.Coral,
+            title = { Text("Disliked Songs") },
+            description = { Text("Manage tracks excluded from recommendations") },
+            onClick = { navController.navigate("disliked_songs") }
+          )
+        )
+      }
+      if ("jellyfin".contains(searchLower) || "navidrome".contains(searchLower) || "cloud".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_jellyfin),
+            iconBackgroundColor = TuneifyTokens.Sky,
+            title = { Text("Jellyfin") },
+            description = { Text("Connect your Jellyfin media server") },
+            onClick = { navController.navigate("settings/cloud/jellyfin/login") }
+          )
+        )
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_navidrome),
+            iconBackgroundColor = TuneifyTokens.Forest,
+            title = { Text("Navidrome / Subsonic") },
+            description = { Text("Connect your Navidrome or Subsonic server") },
+            onClick = { navController.navigate("settings/cloud/navidrome/login") }
+          )
+        )
+      }
+      if ("troubleshoot".contains(searchLower) || "diagnostics".contains(searchLower)) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_troubleshoot),
+            iconBackgroundColor = TuneifyTokens.Olive,
+            title = { Text("Troubleshoot") },
+            description = { Text("Diagnostics and playback checks") },
+            onClick = { navController.navigate("settings/troubleshoot") }
+          )
+        )
+      }
       if (
         listenTogetherText.lowercase().contains(searchLower) ||
           listenTogetherDesc.lowercase().contains(searchLower)

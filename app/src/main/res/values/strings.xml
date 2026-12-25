@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Upstream InnerTune strings -->
 <!-- Do not add new features here -->
@@ -47,9 +47,9 @@
 
     <!-- Search -->
     <string name="search">Search</string>
-    <string name="home_search_hint">Search songs, artists, albums…</string>
-    <string name="search_yt_music">Search YouTube Music…</string>
-    <string name="search_library">Search library…</string>
+    <string name="home_search_hint">Search songs, artists, albumsâ€¦</string>
+    <string name="search_yt_music">Search YouTube Musicâ€¦</string>
+    <string name="search_library">Search libraryâ€¦</string>
     <string name="filter_library">Library</string>
     <string name="filter_liked">Liked</string>
     <string name="filter_downloaded">Downloaded</string>
@@ -474,10 +474,10 @@
     <string name="spotify_refresh">Refresh Spotify library</string>
     <string name="spotify_select_sources">Select Spotify playlists</string>
     <string name="spotify_import_by_link">Import playlist by link</string>
-    <string name="spotify_import_by_link_desc">Paste a Spotify playlist link to import it — even playlists you don\'t own</string>
-    <string name="spotify_import_by_link_hint">https://open.spotify.com/playlist/…</string>
+    <string name="spotify_import_by_link_desc">Paste a Spotify playlist link to import it â€” even playlists you don\'t own</string>
+    <string name="spotify_import_by_link_hint">https://open.spotify.com/playlist/â€¦</string>
     <string name="spotify_add">Add</string>
-    <string name="spotify_invalid_playlist_link">That doesn\'t look like a Spotify playlist link. Use a link like https://open.spotify.com/playlist/…</string>
+    <string name="spotify_invalid_playlist_link">That doesn\'t look like a Spotify playlist link. Use a link like https://open.spotify.com/playlist/â€¦</string>
     <string name="spotify_import_selected">Import selected</string>
     <string name="spotify_selected_count">%1$d selected</string>
     <string name="spotify_available_count">%1$d sources available</string>
@@ -490,9 +490,9 @@
     <string name="spotify_loading_library">Loading Spotify library</string>
     <string name="spotify_no_sources">No Spotify playlists found</string>
     <string name="spotify_import_in_progress">Importing Spotify playlists</string>
-    <string name="spotify_import_progress_step">%1$s • %2$d/%3$d sources • %4$d/%5$d tracks</string>
+    <string name="spotify_import_progress_step">%1$s â€¢ %2$d/%3$d sources â€¢ %4$d/%5$d tracks</string>
     <string name="spotify_import_complete">Spotify import complete</string>
-    <string name="spotify_import_summary">%1$d sources • %2$d imported • %3$d failed</string>
+    <string name="spotify_import_summary">%1$d sources â€¢ %2$d imported â€¢ %3$d failed</string>
     <string name="spotify_source_summary">%1$s: %2$d/%3$d imported</string>
     <string name="spotify_select_all">Select all</string>
     <string name="spotify_clear_selection">Clear</string>
@@ -510,8 +510,8 @@
     <!-- Recognition Notification -->
     <string name="recognition_notification_channel_name">Music recognition</string>
     <string name="recognition_notification_channel_desc">Shows a notification while identifying a song from quick settings</string>
-    <string name="recognition_notification_listening">Listening for music…</string>
-    <string name="recognition_notification_processing">Identifying…</string>
+    <string name="recognition_notification_listening">Listening for musicâ€¦</string>
+    <string name="recognition_notification_processing">Identifyingâ€¦</string>
     <string name="recognition_notification_no_match">No match found</string>
     <string name="recognition_notification_failed">Recognition failed</string>
     <string name="listen_on_echo_music">Listen on Tuneify</string>
@@ -533,7 +533,7 @@
     <string name="last_updated_never">Never</string>
     <string name="cipher_update_success">Extractor mappings updated! Loaded %d players.</string>
     <string name="cipher_update_failed">Failed to update extractor mappings: %s</string>
-    <string name="cipher_updating">Updating extractor configurations…</string>
+    <string name="cipher_updating">Updating extractor configurationsâ€¦</string>
     <string name="hours_label">Hours</string>
     <string name="minutes_label">Minutes</string>
     <string name="seconds_label">Seconds</string>
@@ -977,4 +977,14 @@
 
     <string name="speed">Speed</string>
 
+    <!-- Ported from Echo Music upstream -->
+    <string name="continue_listening">Continue listening</string>
+    <string name="episode_played">Played</string>
+    <string name="episode_remaining">%s left</string>
+    <string name="filter_podcasts">Podcasts</string>
+    <string name="library_podcast_empty">Saved podcasts will show up here</string>
+    <string name="podcast">Podcast</string>
+    <string name="remove_from_continue_listening">Remove from Continue listening</string>
+    <string name="your_podcasts">Your podcasts</string>
+    <string name="new_episodes">New episodes</string>
 </resources>
