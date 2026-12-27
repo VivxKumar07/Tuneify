@@ -183,11 +183,11 @@ fun SettingsScreen(
               )
         )
 
-    val itemsList = buildList {
-      if (
-        accountText.lowercase().contains(searchLower) ||
-          accountDesc.lowercase().contains(searchLower)
-      ) {
+    fun matches(vararg keywords: String): Boolean =
+      searchLower.isEmpty() || keywords.any { it.lowercase().contains(searchLower) }
+
+    val accountGroup = buildList {
+      if (matches(accountText, accountDesc)) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == accountText),
@@ -199,11 +199,121 @@ fun SettingsScreen(
           )
         )
       }
+      if (matches("echo connect", "connect", "sync", "desktop", "pair", "lan sync")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Echo Connect"),
+            icon = painterResource(R.drawable.ic_echo_connect),
+            iconBackgroundColor = TuneifyTokens.Sky,
+            title = { Text("Connect (LAN Sync)") },
+            description = { Text("Pair with Desktop, sync account, playlists & playback") },
+            onClick = { navController.navigate("settings/echo_connect") }
+          )
+        )
+      }
+      if (matches(listenTogetherText, listenTogetherDesc)) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == listenTogetherText),
+            icon = painterResource(R.drawable.group),
+            iconBackgroundColor = TuneifyTokens.Coral,
+            title = { Text(listenTogetherText) },
+            description = { Text(listenTogetherDesc) },
+            onClick = { navController.navigate(Screens.ListenTogether.route) }
+          )
+        )
+      }
+    }
 
-      if (
-        aiLyricsText.lowercase().contains(searchLower) ||
-          aiLyricsDesc.lowercase().contains(searchLower)
-      ) {
+    val audioGroup = buildList {
+      if (matches(playerText, playerDesc, "crossfade", "crossmix", "automix", "quality")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == playerText),
+            icon = painterResource(R.drawable.play),
+            iconBackgroundColor = TuneifyTokens.Sky,
+            title = { Text(playerText) },
+            description = { Text(playerDesc) },
+            onClick = { navController.navigate("settings/player") }
+          )
+        )
+      }
+      if (matches("equalizer", "eq", "autoeq", "parametric")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Equalizer"),
+            icon = painterResource(R.drawable.echoequlizer),
+            iconBackgroundColor = TuneifyTokens.Amber,
+            title = { Text("Equalizer") },
+            description = { Text("Parametric EQ & AutoEQ presets") },
+            onClick = { navController.navigate("settings/equalizer") }
+          )
+        )
+      }
+      if (matches("audio lab", "signal path", "reverb", "8d", "spatial", "dsp", "music quality")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Audio Lab"),
+            icon = painterResource(R.drawable.ic_audio_lab),
+            iconBackgroundColor = TuneifyTokens.Teal,
+            title = { Text("Audio Lab & Signal Path") },
+            description = { Text("Progenitor studio reverb, Spatial 8D orbit & live DSP chain") },
+            onClick = { navController.navigate("settings/audio_lab") }
+          )
+        )
+      }
+      if (matches("extensions", "audio sources", "monochrome", "jiosaavn", "flac", "lossless", "addons")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Extensions"),
+            icon = painterResource(R.drawable.extension),
+            iconBackgroundColor = TuneifyTokens.Mint,
+            title = { Text("Extensions & Audio Sources") },
+            description = { Text("Manage audio addons, Monochrome FLAC & JioSaavn") },
+            onClick = { navController.navigate("settings/extensions") }
+          )
+        )
+      }
+      if (matches("transitions", "crossmix", "crossfade", "automix")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Transitions"),
+            icon = painterResource(R.drawable.ic_mix_beta),
+            iconBackgroundColor = TuneifyTokens.Pink,
+            title = { Text("Transitions & Crossmix") },
+            description = { Text("Crossfade, automix style & transitions") },
+            onClick = { navController.navigate("settings/transitions") }
+          )
+        )
+      }
+      if (matches("music flow", "flow", "continuous", "autoplay")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Music Flow"),
+            icon = painterResource(R.drawable.swipe_vertical),
+            iconBackgroundColor = TuneifyTokens.Coral,
+            title = { Text("Music Flow") },
+            description = { Text("Continuous feed, autoplay & lyrics") },
+            onClick = { navController.navigate("settings/music_flow") }
+          )
+        )
+      }
+    }
+
+    val personalizeGroup = buildList {
+      if (matches(appearanceText, appearanceDesc, "theme", "liquid glass", "font", "icon")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == appearanceText),
+            icon = painterResource(R.drawable.palette),
+            iconBackgroundColor = TuneifyTokens.Magenta,
+            title = { Text(appearanceText) },
+            description = { Text(appearanceDesc) },
+            onClick = { navController.navigate("settings/appearance") }
+          )
+        )
+      }
+      if (matches(aiLyricsText, aiLyricsDesc)) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == aiLyricsText),
@@ -216,161 +326,10 @@ fun SettingsScreen(
           )
         )
       }
+    }
 
-      if (
-        appearanceText.lowercase().contains(searchLower) ||
-          appearanceDesc.lowercase().contains(searchLower)
-      ) {
-        add(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == appearanceText),
-            icon = painterResource(R.drawable.palette),
-            iconBackgroundColor = TuneifyTokens.Magenta,
-            title = { Text(appearanceText) },
-            description = { Text(appearanceDesc) },
-            onClick = { navController.navigate("settings/appearance") }
-          )
-        )
-      }
-      if (
-        playerText.lowercase().contains(searchLower) || playerDesc.lowercase().contains(searchLower)
-      ) {
-        add(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == playerText),
-            icon = painterResource(R.drawable.play),
-            iconBackgroundColor = TuneifyTokens.Sky,
-            title = { Text(playerText) },
-            description = { Text(playerDesc) },
-            onClick = { navController.navigate("settings/player") }
-          )
-        )
-      }
-      if ("audio lab".contains(searchLower) || "music quality".contains(searchLower) || "dsp".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.ic_audio_lab),
-            iconBackgroundColor = TuneifyTokens.Teal,
-            title = { Text("Audio Lab & Quality") },
-            description = { Text("Signal path, reverb, spatial 8D & EQ") },
-            onClick = { navController.navigate("settings/audio_lab") }
-          )
-        )
-      }
-      if ("extensions".contains(searchLower) || "addons".contains(searchLower) || "lossless".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.extension),
-            iconBackgroundColor = TuneifyTokens.Mint,
-            title = { Text("Extensions") },
-            description = { Text("Audio sources, 320 kbps & lossless addons") },
-            onClick = { navController.navigate("settings/extensions") }
-          )
-        )
-      }
-      if ("podcasts".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.radio),
-            iconBackgroundColor = TuneifyTokens.Coral,
-            title = { Text("Podcasts") },
-            description = { Text("Browse shows, episodes & continue listening") },
-            onClick = { navController.navigate("podcasts") }
-          )
-        )
-      }
-      if ("transitions".contains(searchLower) || "crossmix".contains(searchLower) || "crossfade".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.ic_mix_beta),
-            iconBackgroundColor = TuneifyTokens.Pink,
-            title = { Text("Transitions & Crossmix") },
-            description = { Text("Crossfade, automix style & transitions") },
-            onClick = { navController.navigate("settings/transitions") }
-          )
-        )
-      }
-      if ("music flow".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.graphic_eq),
-            iconBackgroundColor = TuneifyTokens.Amber,
-            title = { Text("Music Flow") },
-            description = { Text("Continuous feed, autoplay & lyrics") },
-            onClick = { navController.navigate("settings/music_flow") }
-          )
-        )
-      }
-      if ("echo connect".contains(searchLower) || "lan sync".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.ic_echo_connect),
-            iconBackgroundColor = TuneifyTokens.Sky,
-            title = { Text("Connect (LAN Sync)") },
-            description = { Text("Cross-device local Wi-Fi sync") },
-            onClick = { navController.navigate("settings/echo_connect") }
-          )
-        )
-      }
-      if ("disliked".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.thumb_down),
-            iconBackgroundColor = TuneifyTokens.Coral,
-            title = { Text("Disliked Songs") },
-            description = { Text("Manage tracks excluded from recommendations") },
-            onClick = { navController.navigate("disliked_songs") }
-          )
-        )
-      }
-      if ("jellyfin".contains(searchLower) || "navidrome".contains(searchLower) || "cloud".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.ic_jellyfin),
-            iconBackgroundColor = TuneifyTokens.Sky,
-            title = { Text("Jellyfin") },
-            description = { Text("Connect your Jellyfin media server") },
-            onClick = { navController.navigate("settings/cloud/jellyfin/login") }
-          )
-        )
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.ic_navidrome),
-            iconBackgroundColor = TuneifyTokens.Forest,
-            title = { Text("Navidrome / Subsonic") },
-            description = { Text("Connect your Navidrome or Subsonic server") },
-            onClick = { navController.navigate("settings/cloud/navidrome/login") }
-          )
-        )
-      }
-      if ("troubleshoot".contains(searchLower) || "diagnostics".contains(searchLower)) {
-        add(
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.ic_troubleshoot),
-            iconBackgroundColor = TuneifyTokens.Olive,
-            title = { Text("Troubleshoot") },
-            description = { Text("Diagnostics and playback checks") },
-            onClick = { navController.navigate("settings/troubleshoot") }
-          )
-        )
-      }
-      if (
-        listenTogetherText.lowercase().contains(searchLower) ||
-          listenTogetherDesc.lowercase().contains(searchLower)
-      ) {
-        add(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == listenTogetherText),
-            icon = painterResource(R.drawable.group),
-            iconBackgroundColor = TuneifyTokens.Coral,
-            title = { Text(listenTogetherText) },
-            description = { Text(listenTogetherDesc) },
-            onClick = { navController.navigate(Screens.ListenTogether.route) }
-          )
-        )
-      }
-
-      if ("listening summary".contains(searchLower)) {
+    val libraryGroup = buildList {
+      if (matches("listening summary", "history", "stats")) {
         add(
           Material3SettingsItem(
             icon = painterResource(echo.music.iad1tya.R.drawable.history),
@@ -383,11 +342,29 @@ fun SettingsScreen(
           )
         )
       }
-
-      if (
-        contentText.lowercase().contains(searchLower) ||
-          contentDesc.lowercase().contains(searchLower)
-      ) {
+      if (matches("podcasts", "shows", "episodes")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.radio),
+            iconBackgroundColor = TuneifyTokens.Coral,
+            title = { Text("Podcasts") },
+            description = { Text("Browse shows, episodes & continue listening") },
+            onClick = { navController.navigate("podcasts") }
+          )
+        )
+      }
+      if (matches("disliked", "excluded", "hidden")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.thumb_down),
+            iconBackgroundColor = TuneifyTokens.Amber,
+            title = { Text("Disliked Songs") },
+            description = { Text("Manage tracks excluded from recommendations") },
+            onClick = { navController.navigate("disliked_songs") }
+          )
+        )
+      }
+      if (matches(contentText, contentDesc, "language", "country", "lyrics")) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == contentText),
@@ -399,11 +376,7 @@ fun SettingsScreen(
           )
         )
       }
-
-      if (
-        storageText.lowercase().contains(searchLower) ||
-          storageDesc.lowercase().contains(searchLower)
-      ) {
+      if (matches(storageText, storageDesc, "cache", "downloads")) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == storageText),
@@ -415,10 +388,7 @@ fun SettingsScreen(
           )
         )
       }
-
-      if (
-        backupText.lowercase().contains(searchLower) || backupDesc.lowercase().contains(searchLower)
-      ) {
+      if (matches(backupText, backupDesc)) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == backupText),
@@ -430,11 +400,7 @@ fun SettingsScreen(
           )
         )
       }
-
-      if (
-        privacyText.lowercase().contains(searchLower) ||
-          privacyDesc.lowercase().contains(searchLower)
-      ) {
+      if (matches(privacyText, privacyDesc)) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == privacyText),
@@ -446,10 +412,32 @@ fun SettingsScreen(
           )
         )
       }
-      if (
-        systemUpdateText.lowercase().contains(searchLower) ||
-          systemUpdateDesc.lowercase().contains(searchLower)
-      ) {
+      if (matches("jellyfin", "cloud", "server")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_jellyfin),
+            iconBackgroundColor = TuneifyTokens.Sky,
+            title = { Text("Jellyfin") },
+            description = { Text("Connect your Jellyfin media server") },
+            onClick = { navController.navigate("settings/cloud/jellyfin/login") }
+          )
+        )
+      }
+      if (matches("navidrome", "subsonic", "cloud", "server")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.ic_navidrome),
+            iconBackgroundColor = TuneifyTokens.Forest,
+            title = { Text("Navidrome / Subsonic") },
+            description = { Text("Connect your Navidrome or Subsonic server") },
+            onClick = { navController.navigate("settings/cloud/navidrome/login") }
+          )
+        )
+      }
+    }
+
+    val systemGroup = buildList {
+      if (matches(systemUpdateText, systemUpdateDesc)) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == systemUpdateText),
@@ -474,43 +462,51 @@ fun SettingsScreen(
           )
         )
       }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if ("supported links".contains(searchLower)) {
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == "supported links"),
-              icon = painterResource(R.drawable.link),
-              iconBackgroundColor = TuneifyTokens.Sky,
-              title = { Text("Supported Links") },
-              description = { Text("App linking settings") },
-              onClick = {
-                try {
-                  val intent =
-                    Intent(
-                      Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                      Uri.parse("package:${context.packageName}")
-                    )
-                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                  context.startActivity(intent)
-                } catch (e: Exception) {
-                  when (e) {
-                    is ActivityNotFoundException,
-                    is SecurityException -> {
-                      Toast.makeText(context, "Cannot open settings", Toast.LENGTH_SHORT).show()
-                    }
-                    else -> {
-                      Toast.makeText(context, "An error occurred", Toast.LENGTH_SHORT).show()
-                    }
+      if (matches("troubleshoot", "fix", "stuck", "not playing", "loading", "diagnostics")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "Troubleshoot"),
+            icon = painterResource(R.drawable.ic_troubleshoot),
+            iconBackgroundColor = TuneifyTokens.Olive,
+            title = { Text("Troubleshoot") },
+            description = { Text("Fix music stuck loading or not playing") },
+            onClick = { navController.navigate("settings/troubleshoot") }
+          )
+        )
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && matches("supported links", "app linking")) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == "supported links"),
+            icon = painterResource(R.drawable.link),
+            iconBackgroundColor = TuneifyTokens.Sky,
+            title = { Text("Supported Links") },
+            description = { Text("App linking settings") },
+            onClick = {
+              try {
+                val intent =
+                  Intent(
+                    Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                    Uri.parse("package:${context.packageName}")
+                  )
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+              } catch (e: Exception) {
+                when (e) {
+                  is ActivityNotFoundException,
+                  is SecurityException -> {
+                    Toast.makeText(context, "Cannot open settings", Toast.LENGTH_SHORT).show()
+                  }
+                  else -> {
+                    Toast.makeText(context, "An error occurred", Toast.LENGTH_SHORT).show()
                   }
                 }
               }
-            )
+            }
           )
-        }
+        )
       }
-      if (
-        aboutText.lowercase().contains(searchLower) || aboutDesc.lowercase().contains(searchLower)
-      ) {
+      if (matches(aboutText, aboutDesc)) {
         add(
           Material3SettingsItem(
             isHighlighted = (highlightKey == aboutText),
@@ -522,6 +518,8 @@ fun SettingsScreen(
         )
       }
     }
+
+    val itemsList = accountGroup + audioGroup + personalizeGroup + libraryGroup + systemGroup
 
     val finalItemsList =
       if (searchQuery.isNotEmpty()) {
@@ -574,15 +572,6 @@ fun SettingsScreen(
     } else {
       Spacer(modifier = Modifier.height(16.dp))
 
-      // Groups mirror the reference layout: Account / Appearance / Playback / Library / Other.
-      // Slicing by index is safe because every row above is added unconditionally when the query is
-      // empty; the only variable-length tail is the "Other" group, which is why it takes the rest.
-      val accountGroup = itemsList.take(2) // Account, AI Lyrics
-      val appearanceGroup = itemsList.drop(2).take(1) // Appearance
-      val playbackGroup = itemsList.drop(3).take(2) // Player, Listen Together
-      val libraryGroup = itemsList.drop(5).take(4) // Listening Summary, Content, Storage, Backup
-      val otherGroup = itemsList.drop(9) // Privacy, Update, [Supported Links], About
-
       if (accountGroup.isNotEmpty()) {
         Material3SettingsGroup(
           title = stringResource(R.string.settings_group_account),
@@ -591,35 +580,35 @@ fun SettingsScreen(
         )
         Spacer(modifier = Modifier.height(20.dp))
       }
-      if (appearanceGroup.isNotEmpty()) {
+      if (audioGroup.isNotEmpty()) {
         Material3SettingsGroup(
-          title = stringResource(R.string.settings_group_appearance),
+          title = "Audio & Playback",
           scrollState = scrollState,
-          items = appearanceGroup
+          items = audioGroup
         )
         Spacer(modifier = Modifier.height(20.dp))
       }
-      if (playbackGroup.isNotEmpty()) {
+      if (personalizeGroup.isNotEmpty()) {
         Material3SettingsGroup(
-          title = stringResource(R.string.settings_group_playback),
+          title = "Personalization & AI",
           scrollState = scrollState,
-          items = playbackGroup
+          items = personalizeGroup
         )
         Spacer(modifier = Modifier.height(20.dp))
       }
       if (libraryGroup.isNotEmpty()) {
         Material3SettingsGroup(
-          title = stringResource(R.string.settings_group_library),
+          title = "Library & Data",
           scrollState = scrollState,
           items = libraryGroup
         )
         Spacer(modifier = Modifier.height(20.dp))
       }
-      if (otherGroup.isNotEmpty()) {
+      if (systemGroup.isNotEmpty()) {
         Material3SettingsGroup(
-          title = stringResource(R.string.settings_group_other),
+          title = "System & About",
           scrollState = scrollState,
-          items = otherGroup
+          items = systemGroup
         )
       }
     }
