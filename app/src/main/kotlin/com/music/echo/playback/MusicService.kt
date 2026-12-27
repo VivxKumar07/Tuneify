@@ -395,6 +395,25 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private lateinit var audioQuality: echo.music.iad1tya.constants.AudioQuality
   private lateinit var ipVersion: IpVersion
 
+  fun getEffectiveAudioQuality(): echo.music.iad1tya.constants.AudioQuality {
+    val dataSaver =
+      runCatching { dataStore.get(echo.music.iad1tya.constants.DataSaverEnabledKey, false) }
+        .getOrDefault(false)
+    if (dataSaver) return echo.music.iad1tya.constants.AudioQuality.LOW
+
+    val isMetered = runCatching { connectivityManager.isActiveNetworkMetered }.getOrDefault(false)
+    val wifiQuality =
+      dataStore
+        .get(echo.music.iad1tya.constants.AudioQualityWifiKey)
+        .toEnum(echo.music.iad1tya.constants.AudioQuality.LOSSLESS)
+    val cellularQuality =
+      dataStore
+        .get(echo.music.iad1tya.constants.AudioQualityCellularKey)
+        .toEnum(echo.music.iad1tya.constants.AudioQuality.MEDIUM)
+
+    return if (isMetered) cellularQuality else wifiQuality
+  }
+
   private var currentQueue: Queue = EmptyQueue
   var queueTitle: String? = null
 
@@ -734,8 +753,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
     usbDacManager.register()
 
-    audioQuality =
-      dataStore.get(AudioQualityKey).toEnum(echo.music.iad1tya.constants.AudioQuality.OPUS)
+    audioQuality = getEffectiveAudioQuality()
     ipVersion = dataStore.get(IpVersionKey).toEnum(IpVersion.AUTO)
     playerVolume = MutableStateFlow(restorePlayerVolume(dataStore.get(PlayerVolumeKey, 1f)))
 
@@ -814,21 +832,31 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     var isFirstQualityEmit = true
     scope.launch {
       dataStore.data
-        .map {
-          val qualityStr =
-            (try {
-              it[AudioQualityKey]
-            } catch (e: Exception) {
-              null
-            })
-          val quality =
+        .map { prefs ->
+          val dataSaver = prefs[echo.music.iad1tya.constants.DataSaverEnabledKey] ?: false
+          if (dataSaver) {
+            echo.music.iad1tya.constants.AudioQuality.LOW
+          } else {
+            val isMetered =
+              runCatching { connectivityManager.isActiveNetworkMetered }.getOrDefault(false)
+            val key =
+              if (isMetered) echo.music.iad1tya.constants.AudioQualityCellularKey
+              else echo.music.iad1tya.constants.AudioQualityWifiKey
+            val defaultQuality =
+              if (isMetered) echo.music.iad1tya.constants.AudioQuality.MEDIUM
+              else echo.music.iad1tya.constants.AudioQuality.LOSSLESS
+            val qualityStr =
+              try {
+                prefs[key]
+              } catch (_: Exception) {
+                null
+              }
             qualityStr?.let { value ->
               echo.music.iad1tya.constants.AudioQuality.entries.find { enumVal ->
                 enumVal.name == value
               }
-            } ?: echo.music.iad1tya.constants.AudioQuality.OPUS
-          val dataSaver = it[echo.music.iad1tya.constants.DataSaverEnabledKey] ?: false
-          if (dataSaver) echo.music.iad1tya.constants.AudioQuality.OPUS else quality
+            } ?: defaultQuality
+          }
         }
         .distinctUntilChanged()
         .collect { newQuality ->

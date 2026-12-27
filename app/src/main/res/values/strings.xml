@@ -987,4 +987,8 @@
     <string name="remove_from_continue_listening">Remove from Continue listening</string>
     <string name="your_podcasts">Your podcasts</string>
     <string name="new_episodes">New episodes</string>
+    <string name="audio_quality_wifi">Wi-Fi Audio Quality</string>
+    <string name="audio_quality_wifi_desc">Streaming quality ceiling on Wi-Fi</string>
+    <string name="audio_quality_cellular">Cellular Audio Quality</string>
+    <string name="audio_quality_cellular_desc">Streaming quality ceiling on mobile data or metered networks</string>
 </resources>

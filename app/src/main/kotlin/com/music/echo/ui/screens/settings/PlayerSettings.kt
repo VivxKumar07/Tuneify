@@ -91,6 +91,16 @@ fun PlayerSettings(
 
   val (audioQuality, onAudioQualityChange) =
     rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.OPUS)
+  val (audioQualityWifi, onAudioQualityWifiChange) =
+    rememberEnumPreference(
+      echo.music.iad1tya.constants.AudioQualityWifiKey,
+      defaultValue = AudioQuality.LOSSLESS,
+    )
+  val (audioQualityCellular, onAudioQualityCellularChange) =
+    rememberEnumPreference(
+      echo.music.iad1tya.constants.AudioQualityCellularKey,
+      defaultValue = AudioQuality.MEDIUM,
+    )
 
   val (crossfadeEnabled, onCrossfadeEnabledChange) =
     rememberPreference(CrossfadeEnabledKey, defaultValue = false)
@@ -184,6 +194,8 @@ fun PlayerSettings(
     rememberPreference(HistoryDuration, defaultValue = 1f)
 
   var showAudioQualityDialog by remember { mutableStateOf(false) }
+  var showAudioQualityWifiDialog by remember { mutableStateOf(false) }
+  var showAudioQualityCellularDialog by remember { mutableStateOf(false) }
   var showDownloadQualityDialog by remember { mutableStateOf(false) }
   var showPlaybackEngineDialog by remember { mutableStateOf(false) }
 
@@ -198,6 +210,48 @@ fun PlayerSettings(
       echo.music.iad1tya.constants.DownloadQualityKey,
       defaultValue = echo.music.iad1tya.constants.DownloadQuality.YOUTUBE
     )
+
+  if (showAudioQualityWifiDialog) {
+    EnumDialog(
+      onDismiss = { showAudioQualityWifiDialog = false },
+      onSelect = {
+        onAudioQualityWifiChange(it)
+        showAudioQualityWifiDialog = false
+      },
+      title = stringResource(R.string.audio_quality_wifi),
+      current = audioQualityWifi,
+      values =
+        listOf(
+          AudioQuality.LOSSLESS,
+          AudioQuality.HIGH,
+          AudioQuality.MEDIUM,
+          AudioQuality.LOW,
+        ),
+      valueText = { it.label },
+      valueDescription = { "${it.detail} (${it.hourly})" },
+    )
+  }
+
+  if (showAudioQualityCellularDialog) {
+    EnumDialog(
+      onDismiss = { showAudioQualityCellularDialog = false },
+      onSelect = {
+        onAudioQualityCellularChange(it)
+        showAudioQualityCellularDialog = false
+      },
+      title = stringResource(R.string.audio_quality_cellular),
+      current = audioQualityCellular,
+      values =
+        listOf(
+          AudioQuality.MEDIUM,
+          AudioQuality.LOW,
+          AudioQuality.HIGH,
+          AudioQuality.LOSSLESS,
+        ),
+      valueText = { it.label },
+      valueDescription = { "${it.detail} (${it.hourly})" },
+    )
+  }
 
   if (showAudioQualityDialog) {
     EnumDialog(
@@ -388,19 +442,28 @@ fun PlayerSettings(
         buildList {
           add(
             Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.audio_quality)),
-              icon = painterResource(R.drawable.graphic_eq),
-              title = { Text(stringResource(R.string.audio_quality)) },
+              isHighlighted = (highlightKey == stringResource(R.string.audio_quality_wifi)),
+              icon = painterResource(R.drawable.wifi_proxy),
+              title = { Text(stringResource(R.string.audio_quality_wifi)) },
+              description = {
+                Text("${audioQualityWifi.label} · ${audioQualityWifi.detail}")
+              },
+              onClick = { showAudioQualityWifiDialog = true },
+            ),
+          )
+
+          add(
+            Material3SettingsItem(
+              isHighlighted = (highlightKey == stringResource(R.string.audio_quality_cellular)),
+              icon = painterResource(R.drawable.network_node),
+              title = { Text(stringResource(R.string.audio_quality_cellular)) },
               description = {
                 Text(
-                  when (audioQuality) {
-                    AudioQuality.OPUS -> "Opus"
-                    else -> "Opus"
-                  }
+                  "${audioQualityCellular.label} · ${audioQualityCellular.detail} (${audioQualityCellular.hourly})",
                 )
               },
-              onClick = null
-            )
+              onClick = { showAudioQualityCellularDialog = true },
+            ),
           )
 
           add(
