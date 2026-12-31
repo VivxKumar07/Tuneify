@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.widget.Toast
 import androidx.core.content.getSystemService
 import androidx.datastore.preferences.core.edit
 import androidx.documentfile.provider.DocumentFile
@@ -64,8 +67,9 @@ class AudioExportService : Service() {
   ) {
     val safeTitle = sanitizeTitle(songTitle.ifBlank { songId })
     addExportingSongId(songId)
+    showToast("Downloading \"$safeTitle\"...")
 
-    val tempSourceFile = File.createTempFile("export_source_", ".m4a", cacheDir)
+    var tempSourceFile: File? = null
     val tempArtworkFile = File.createTempFile("export_cover_", ".jpg", cacheDir)
     val tempMp3File = File.createTempFile("export_result_", ".mp3", cacheDir)
 
@@ -80,27 +84,57 @@ class AudioExportService : Service() {
           )
           .getOrThrow()
 
+      val rawMime = playbackData.format.mimeType.substringBefore(";").trim().lowercase()
+      val sourceExt = sourceExtensionForMime(rawMime)
+      val sourceFile = File.createTempFile("export_source_", ".$sourceExt", cacheDir)
+      tempSourceFile = sourceFile
+
       val year = fetchSongYear(songId)
-      downloadStream(playbackData, tempSourceFile) { percent ->
+      downloadStream(playbackData, sourceFile) { percent ->
         updateExportProgress(songId, percent)
       }
       val artworkDownloaded = downloadArtwork(artworkUrl, tempArtworkFile)
-      convertToMp3(
-        sourceFile = tempSourceFile,
-        outputFile = tempMp3File,
-        songTitle = songTitle,
-        songArtist = songArtist,
-        songAlbum = songAlbum,
-        year = year,
-        artworkFile = if (artworkDownloaded) tempArtworkFile else null,
-      )
-      writeOutputFile(safeTitle, targetDirectoryUri, tempMp3File)
+      val convertedToMp3 =
+        runCatching {
+          convertToMp3(
+            sourceFile = sourceFile,
+            outputFile = tempMp3File,
+            songTitle = songTitle,
+            songArtist = songArtist,
+            songAlbum = songAlbum,
+            year = year,
+            artworkFile = if (artworkDownloaded) tempArtworkFile else null,
+          )
+        }
+          .onFailure { Timber.w(it, "FFmpeg MP3 conversion failed, falling back to .$sourceExt") }
+          .isSuccess
+
+      if (convertedToMp3) {
+        writeOutputFile(
+          safeTitle = safeTitle,
+          extension = "mp3",
+          mimeType = "audio/mpeg",
+          targetDirectoryUri = targetDirectoryUri,
+          sourceFile = tempMp3File,
+        )
+        showToast("Saved $safeTitle.mp3")
+      } else {
+        val fallbackMime = rawMime.ifBlank { mimeTypeForExtension(sourceExt) }
+        writeOutputFile(
+          safeTitle = safeTitle,
+          extension = sourceExt,
+          mimeType = fallbackMime,
+          targetDirectoryUri = targetDirectoryUri,
+          sourceFile = sourceFile,
+        )
+        showToast("Saved $safeTitle.$sourceExt")
+      }
       addExportedSongId(songId)
     } catch (e: Exception) {
       Timber.e(e, "Export failed for songId=$songId")
+      showToast("Download failed: ${e.message ?: "Unknown error"}")
     } finally {
-
-      tempSourceFile.delete()
+      tempSourceFile?.delete()
       tempArtworkFile.delete()
       tempMp3File.delete()
       clearExportProgress(songId)
@@ -108,6 +142,32 @@ class AudioExportService : Service() {
       stopSelf()
     }
   }
+
+  private fun showToast(message: String) {
+    Handler(Looper.getMainLooper()).post {
+      Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+    }
+  }
+
+  private fun sourceExtensionForMime(mimeType: String): String =
+    when {
+      mimeType.contains("webm") || mimeType.contains("opus") -> "webm"
+      mimeType.contains("mp4") || mimeType.contains("m4a") || mimeType.contains("aac") -> "m4a"
+      mimeType.contains("ogg") || mimeType.contains("vorbis") -> "ogg"
+      mimeType.contains("mpeg") || mimeType.contains("mp3") -> "mp3"
+      mimeType.contains("flac") -> "flac"
+      else -> "m4a"
+    }
+
+  private fun mimeTypeForExtension(ext: String): String =
+    when (ext.lowercase()) {
+      "mp3" -> "audio/mpeg"
+      "m4a" -> "audio/mp4"
+      "webm" -> "audio/webm"
+      "ogg" -> "audio/ogg"
+      "flac" -> "audio/flac"
+      else -> "audio/mp4"
+    }
 
   private suspend fun fetchSongYear(songId: String): Int? =
     YouTube.getMediaInfo(songId).getOrNull()?.uploadDate?.let {
@@ -119,17 +179,36 @@ class AudioExportService : Service() {
     destFile: File,
     onProgress: suspend (Int) -> Unit = {},
   ) {
-    val totalLength = playbackData.format.contentLength ?: 10_000_000L
-    val rangedUrl = "${playbackData.streamUrl}&range=0-$totalLength"
-    val request = Request.Builder().url(rangedUrl).build()
+    val requestBuilder = Request.Builder().url(playbackData.streamUrl)
+    playbackData.headers?.forEach { (key, value) ->
+      requestBuilder.header(key, value)
+    }
+    requestBuilder.header("Range", "bytes=0-")
+
+    var response = httpClient.newCall(requestBuilder.build()).execute()
+    if (!response.isSuccessful && response.code == 416) {
+      response.close()
+      val plainBuilder = Request.Builder().url(playbackData.streamUrl)
+      playbackData.headers?.forEach { (key, value) ->
+        plainBuilder.header(key, value)
+      }
+      response = httpClient.newCall(plainBuilder.build()).execute()
+    }
+
     var totalBytes = -1L
     var bytesWritten = 0L
     var lastReportedPercent = -1
 
-    httpClient.newCall(request).execute().use { response ->
-      if (!response.isSuccessful) error("Stream request failed with ${response.code}")
-      val body = response.body ?: error("No response body")
-      totalBytes = body.contentLength().takeIf { it > 0 } ?: totalLength
+    response.use { res ->
+      if (!res.isSuccessful) error("Stream request failed with HTTP ${res.code}")
+      val body = res.body ?: error("No response body")
+      val contentRangeTotal =
+        res.header("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
+      totalBytes =
+        contentRangeTotal
+          ?: body.contentLength().takeIf { it > 0 }
+          ?: playbackData.format.contentLength?.takeIf { it > 0 }
+          ?: -1L
       val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
       body.byteStream().use { input ->
         destFile.outputStream().use { output ->
@@ -137,18 +216,20 @@ class AudioExportService : Service() {
           while (input.read(buffer).also { read = it } != -1) {
             output.write(buffer, 0, read)
             bytesWritten += read
-            val percent = ((bytesWritten * 100) / totalBytes).toInt().coerceIn(0, 99)
-            if (percent >= lastReportedPercent + 2) {
-              lastReportedPercent = percent
-              kotlinx.coroutines.runBlocking { onProgress(percent) }
+            if (totalBytes > 0) {
+              val percent = ((bytesWritten * 100) / totalBytes).toInt().coerceIn(0, 99)
+              if (percent >= lastReportedPercent + 2) {
+                lastReportedPercent = percent
+                kotlinx.coroutines.runBlocking { onProgress(percent) }
+              }
             }
           }
           output.flush()
         }
       }
     }
-    if (totalBytes > 0 && bytesWritten < totalBytes) {
-      error("Incomplete export source: wrote $bytesWritten of $totalBytes bytes")
+    if (bytesWritten <= 0L) {
+      error("Downloaded audio stream is empty")
     }
   }
 
@@ -199,22 +280,33 @@ class AudioExportService : Service() {
 
   private fun writeOutputFile(
     safeTitle: String,
+    extension: String,
+    mimeType: String,
     targetDirectoryUri: String,
     sourceFile: File,
   ) {
+    val cleanExt = extension.trimStart('.').ifBlank { "mp3" }
+    val targetName = "$safeTitle.$cleanExt"
     val uri = Uri.parse(targetDirectoryUri)
     if (uri.scheme == "file") {
       val folder = File(uri.path ?: error("Invalid export directory"))
       if (!folder.exists() && !folder.mkdirs()) error("Unable to create export directory")
-      sourceFile.copyTo(File(folder, "$safeTitle.mp3"), overwrite = true)
+      sourceFile.copyTo(File(folder, targetName), overwrite = true)
     } else {
       val destinationDir =
         DocumentFile.fromTreeUri(this, uri) ?: error("Export directory unavailable")
+      val existing = destinationDir.findFile(targetName)
       val outputFile =
-        destinationDir.createFile("audio/mpeg", "$safeTitle.mp3")
+        existing
+          ?: destinationDir.createFile(mimeType, targetName)
           ?: error("Unable to create output file")
+      // Some SAF providers append a second extension (e.g. "Song.mp3.mp3"); clean it up.
+      val createdName = outputFile.name
+      if (createdName != null && createdName.endsWith(".$cleanExt.$cleanExt", ignoreCase = true)) {
+        runCatching { outputFile.renameTo(targetName) }
+      }
       sourceFile.inputStream().use { input ->
-        contentResolver.openOutputStream(outputFile.uri, "w")!!.use { input.copyTo(it) }
+        contentResolver.openOutputStream(outputFile.uri, "wt")!!.use { input.copyTo(it) }
       }
     }
   }

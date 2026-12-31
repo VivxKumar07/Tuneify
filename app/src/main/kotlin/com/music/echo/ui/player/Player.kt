@@ -160,7 +160,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -202,6 +202,7 @@ import echo.music.iad1tya.constants.PlayerButtonsStyle
 import echo.music.iad1tya.constants.PlayerButtonsStyleKey
 import echo.music.iad1tya.constants.PlayerHorizontalPadding
 import echo.music.iad1tya.constants.QueuePeekHeight
+import echo.music.iad1tya.constants.ShowBestPartKey
 import echo.music.iad1tya.constants.ShowLyricsOnPlayerKey
 import echo.music.iad1tya.constants.SliderStyle
 import echo.music.iad1tya.constants.SliderStyleKey
@@ -218,7 +219,10 @@ import echo.music.iad1tya.echomusiccanvas.echomusicCanvasProvider
 import echo.music.iad1tya.extensions.SwipeGesture
 import echo.music.iad1tya.extensions.togglePlayPause
 import echo.music.iad1tya.models.MediaMetadata
+import echo.music.iad1tya.playback.BestParts
 import echo.music.iad1tya.playback.ExoDownloadService
+import echo.music.iad1tya.podcast.PodcastVideoProvider
+import echo.music.iad1tya.utils.PlayerClient
 import androidx.compose.material3.IconButton
 import echo.music.iad1tya.extensions.toggleRepeatMode
 import echo.music.iad1tya.ui.component.BottomSheet
@@ -1047,6 +1051,7 @@ fun BottomSheetPlayer(
   val bottomSheetBackgroundColor =
     if (pureBlack) Color.Black else dynamicGlassBase(playerAccentColor)
 
+  val showBestPart by rememberPreference(ShowBestPartKey, true)
   var showVideoMode by rememberSaveable { mutableStateOf(false) }
   var showFlowOverlay by remember { mutableStateOf(false) }
   var resolvedVideoId by remember(mediaMetadata?.id) { mutableStateOf<String?>(null) }
@@ -1080,23 +1085,9 @@ fun BottomSheetPlayer(
         return@withContext fromNext
       }
       val title = meta.title.trim()
+      val artist = meta.artists.firstOrNull()?.name.orEmpty().trim()
       if (title.isNotEmpty()) {
-        val artist = meta.artists.firstOrNull()?.name.orEmpty().trim()
-        val query = "$title $artist".trim()
-        try {
-          val searchRes = YouTube.search(
-            query = query,
-            filter = YouTube.SearchFilter.FILTER_VIDEO
-          ).getOrNull()
-          val songResults = searchRes?.items?.filterIsInstance<com.music.innertube.models.SongItem>().orEmpty()
-          val preferred = songResults.firstOrNull { item ->
-            item.musicVideoType == "MUSIC_VIDEO_TYPE_OMV" ||
-              item.musicVideoType == "MUSIC_VIDEO_TYPE_UGC"
-          }
-          preferred?.id ?: songResults.firstOrNull()?.id ?: searchRes?.items?.firstOrNull()?.id
-        } catch (_: Exception) {
-          null
-        }
+        PodcastVideoProvider.findOfficialMusicVideoId(title, artist)
       } else {
         null
       }
@@ -2703,13 +2694,31 @@ fun BottomSheetPlayer(
                   .clip(CircleShape)
                   .background(if (isVideoActive) Color.White else Color.Transparent)
                   .graphicsLayer {
-                    alpha = if (hasResolvedVideo || isVideoActive) 1f else 0.45f
+                    alpha = if (hasResolvedVideo || isVideoActive || isResolvingVideoId) 1f else 0.55f
                   }
-                  .clickable(enabled = hasResolvedVideo || isVideoActive) {
+                  .clickable {
                     if (!showVideoMode) {
-                      videoStartPositionMs = playerConnection.player.currentPosition.coerceAtLeast(0L)
-                      lastVideoPositionMs = videoStartPositionMs
-                      showVideoMode = true
+                      when {
+                        isResolvingVideoId -> {
+                          Toast.makeText(
+                            context,
+                            "Checking for music video...",
+                            Toast.LENGTH_SHORT
+                          ).show()
+                        }
+                        !hasResolvedVideo -> {
+                          Toast.makeText(
+                            context,
+                            "No video available for this song",
+                            Toast.LENGTH_SHORT
+                          ).show()
+                        }
+                        else -> {
+                          videoStartPositionMs = playerConnection.player.currentPosition.coerceAtLeast(0L)
+                          lastVideoPositionMs = videoStartPositionMs
+                          showVideoMode = true
+                        }
+                      }
                     } else {
                       if (lastVideoPositionMs > 0L) {
                         playerConnection.player.seekTo(lastVideoPositionMs)
@@ -2793,7 +2802,9 @@ fun BottomSheetPlayer(
 
             if (showVideoMode && mediaMetadata != null && !resolvedVideoId.isNullOrBlank()) {
               val targetVideoId = resolvedVideoId!!
-              var videoCandidates by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+              var videoCandidates by remember(mediaMetadata!!.id, targetVideoId) {
+                mutableStateOf<List<VideoStreamCandidate>>(emptyList())
+              }
               var candidateIndex by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf(0) }
               var videoLoading by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf(true) }
               var videoError by remember(mediaMetadata!!.id, targetVideoId) { mutableStateOf(false) }
@@ -2810,27 +2821,44 @@ fun BottomSheetPlayer(
                     if (meta.id != targetVideoId && meta.isVideoSong) {
                       add(meta.id)
                     }
-                  }
+                  }.toMutableList()
 
                   val clients = listOf(
+                    YouTubeClient.VISIONOS,
+                    YouTubeClient.TVHTML5,
                     YouTubeClient.ANDROID_VR_1_65_10,
                     YouTubeClient.ANDROID_VR_1_43_32,
-                    YouTubeClient.VISIONOS,
+                    YouTubeClient.IPADOS,
                     YouTubeClient.IOS,
-                    YouTubeClient.TVHTML5,
-                    YouTubeClient.ANDROID_NO_SDK,
                     YouTubeClient.WEB_REMIX
                   )
-                  val results = mutableListOf<Pair<String, String>>()
+                  val results = mutableListOf<VideoStreamCandidate>()
                   val seenUrls = mutableSetOf<String>()
 
-                  fun addCandidate(url: String?, ua: String) {
+                  fun addCandidate(url: String?, mimeType: String, headers: Map<String, String>) {
                     if (!url.isNullOrBlank() && seenUrls.add(url)) {
-                      results.add(url to ua)
+                      results.add(VideoStreamCandidate(url = url, mimeType = mimeType, headers = headers))
                     }
                   }
 
-                  for (targetId in candidateIds) {
+                  fun headersForClient(client: YouTubeClient, url: String): Map<String, String> {
+                    val base = LinkedHashMap<String, String>()
+                    base["User-Agent"] = client.userAgent.ifBlank { YouTubeClient.USER_AGENT_WEB }
+                    val isWebClient =
+                      client.clientName.startsWith("WEB", ignoreCase = true) ||
+                        client.clientName.startsWith("MWEB", ignoreCase = true) ||
+                        url.contains("c=WEB", ignoreCase = true)
+                    if (isWebClient) {
+                      base["Origin"] = YouTubeClient.ORIGIN_YOUTUBE_MUSIC
+                      base["Referer"] = YouTubeClient.REFERER_YOUTUBE_MUSIC
+                    } else if (client.clientName.startsWith("TV", ignoreCase = true)) {
+                      base["Origin"] = "https://www.youtube.com"
+                      base["Referer"] = "https://www.youtube.com/tv"
+                    }
+                    return base
+                  }
+
+                  suspend fun collectForVideoId(targetId: String) {
                     for (client in clients) {
                       val res = try {
                         YouTube.player(targetId, client = client).getOrNull()
@@ -2840,9 +2868,8 @@ fun BottomSheetPlayer(
                       val streamingData = res.streamingData ?: continue
                       val formats = streamingData.formats.orEmpty()
                       val adaptiveFormats = streamingData.adaptiveFormats.orEmpty()
-                      val ua = client.userAgent.ifBlank { YouTubeClient.USER_AGENT_WEB }
 
-                      // 1. Progressive muxed MP4 formats (most reliable with ExoPlayer)
+                      // 1. Progressive muxed MP4 formats (widest codec compatibility)
                       formats
                         .filter { (it.width ?: 0) > 0 && it.mimeType.startsWith("video/mp4") }
                         .sortedByDescending { (it.height ?: 0).coerceAtMost(720) }
@@ -2854,7 +2881,9 @@ fun BottomSheetPlayer(
                             } catch (_: Exception) {
                               null
                             }
-                          addCandidate(url, ua)
+                          if (!url.isNullOrBlank()) {
+                            addCandidate(url, MimeTypes.VIDEO_MP4, headersForClient(client, url))
+                          }
                         }
 
                       // 2. Adaptive video-only H.264 MP4 up to 720p (BackgroundVideoView is muted)
@@ -2873,30 +2902,72 @@ fun BottomSheetPlayer(
                             } catch (_: Exception) {
                               null
                             }
-                          addCandidate(url, ua)
+                          if (!url.isNullOrBlank()) {
+                            addCandidate(url, MimeTypes.VIDEO_MP4, headersForClient(client, url))
+                          }
                         }
+
+                      // 3. Adaptive WebM / VP9 fallback up to 720p
+                      if (results.isEmpty()) {
+                        adaptiveFormats
+                          .filter {
+                            (it.width ?: 0) > 0 && it.mimeType.startsWith("video/webm")
+                          }
+                          .sortedByDescending { (it.height ?: 0).coerceAtMost(720) }
+                          .take(2)
+                          .forEach { fmt ->
+                            val url = fmt.url?.takeIf { it.isNotBlank() }
+                              ?: try {
+                                com.music.innertube.NewPipeExtractor.getStreamUrl(fmt, targetId)
+                              } catch (_: Exception) {
+                                null
+                              }
+                            if (!url.isNullOrBlank()) {
+                              addCandidate(url, MimeTypes.VIDEO_WEBM, headersForClient(client, url))
+                            }
+                          }
+                      }
 
                       if (results.size >= 4) break
                     }
 
-                    // 3. Final fallback: NewPipeExtractor muxed MP4 itags (22 = 720p, 18 = 360p)
+                    // 4. Final fallback: NewPipeExtractor muxed MP4 itags (22 = 720p, 18 = 360p)
                     if (results.isEmpty()) {
                       val npStreams = try {
                         com.music.innertube.NewPipeExtractor.newPipePlayer(targetId)
                       } catch (_: Exception) {
                         emptyList()
                       }
+                      val webHeaders = mapOf("User-Agent" to YouTubeClient.USER_AGENT_WEB)
                       addCandidate(
                         npStreams.firstOrNull { it.first == 22 }?.second,
-                        YouTubeClient.USER_AGENT_WEB
+                        MimeTypes.VIDEO_MP4,
+                        webHeaders
                       )
                       addCandidate(
                         npStreams.firstOrNull { it.first == 18 }?.second,
-                        YouTubeClient.USER_AGENT_WEB
+                        MimeTypes.VIDEO_MP4,
+                        webHeaders
                       )
                     }
+                  }
+
+                  for (targetId in candidateIds) {
+                    collectForVideoId(targetId)
                     if (results.isNotEmpty()) break
                   }
+
+                  // If the initial counterpart/search ID had no playable streams, try searching official MV
+                  if (results.isEmpty() && meta.title.isNotBlank()) {
+                    val altId = PodcastVideoProvider.findOfficialMusicVideoId(
+                      meta.title,
+                      meta.artists.firstOrNull()?.name.orEmpty()
+                    )
+                    if (!altId.isNullOrBlank() && altId !in candidateIds) {
+                      collectForVideoId(altId)
+                    }
+                  }
+
                   results
                 }
 
@@ -2904,6 +2975,17 @@ fun BottomSheetPlayer(
                 videoLoading = false
                 if (collected.isEmpty()) {
                   videoError = true
+                }
+              }
+
+              LaunchedEffect(videoError) {
+                if (videoError) {
+                  Toast.makeText(
+                    context,
+                    "No video available for this song",
+                    Toast.LENGTH_SHORT
+                  ).show()
+                  showVideoMode = false
                 }
               }
 
@@ -2925,12 +3007,14 @@ fun BottomSheetPlayer(
                 contentAlignment = Alignment.Center
               ) {
                 if (activeCandidate != null && !videoError) {
-                  androidx.compose.runtime.key(activeCandidate.first, activeCandidate.second) {
+                  androidx.compose.runtime.key(activeCandidate.url) {
                     BackgroundVideoView(
-                      videoUrl = activeCandidate.first,
-                      userAgent = activeCandidate.second,
+                      videoUrl = activeCandidate.url,
+                      mimeType = activeCandidate.mimeType,
+                      headers = activeCandidate.headers,
                       isPlaying = effectiveIsPlaying,
                       initialPositionMs = videoStartPositionMs,
+                      audioPositionProvider = { playerConnection.player.currentPosition.coerceAtLeast(0L) },
                       onPositionChanged = { lastVideoPositionMs = it },
                       onError = {
                         if (candidateIndex + 1 < videoCandidates.size) {
@@ -2954,7 +3038,7 @@ fun BottomSheetPlayer(
                       modifier = Modifier.size(28.dp)
                     )
                     Text(
-                      text = "Video stream unavailable for this track",
+                      text = "No video available for this song",
                       color = Color(0xFF8E8E93),
                       fontSize = 13.sp
                     )
@@ -3020,6 +3104,26 @@ fun BottomSheetPlayer(
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                         .nestedScroll(state.preUpPostDownNestedScrollConnection)
                     )
+                    mediaMetadata?.let { meta ->
+                      BestPartPill(
+                        songId = meta.id,
+                        durationMs =
+                          maxOf(playerConnection.player.duration, meta.duration * 1000L)
+                            .coerceAtLeast(0L),
+                        isLocal = meta.id.startsWith("content://") || meta.id.startsWith("file://"),
+                        enabled = showBestPart,
+                        positionProvider = { effectivePosition },
+                        onSeek = { targetMs ->
+                          playerConnection.player.seekTo(targetMs)
+                          if (!playerConnection.player.isPlaying) {
+                            playerConnection.player.play()
+                          }
+                        },
+                        modifier = Modifier
+                          .align(Alignment.BottomStart)
+                          .padding(start = 14.dp, bottom = 14.dp)
+                      )
+                    }
                   }
                 }
               }
@@ -3438,13 +3542,121 @@ private fun PlayerMoreMenuButton(
   }
 }
 
+private data class VideoStreamCandidate(
+  val url: String,
+  val mimeType: String,
+  val headers: Map<String, String>,
+)
+
+private const val BEST_PART_AHEAD_SLACK_MS = 3_000L
+private const val BEST_PART_HEARD_WINDOW_MS = 10_000L
+
+@Composable
+private fun BestPartPill(
+  songId: String,
+  durationMs: Long,
+  isLocal: Boolean,
+  enabled: Boolean,
+  positionProvider: () -> Long,
+  onSeek: (Long) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (!enabled || songId.isBlank()) return
+
+  val context = LocalContext.current
+  val database = LocalDatabase.current
+  val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+  var bestPartMs by remember(songId) { mutableStateOf<Long?>(null) }
+  LaunchedEffect(songId, durationMs, isLocal) {
+    bestPartMs =
+      runCatching {
+          BestParts.startMsFor(
+            context = context.applicationContext,
+            database = database,
+            songId = songId,
+            durationMs = durationMs,
+            isLocal = isLocal,
+          )
+        }
+        .getOrNull()
+  }
+
+  var heard by remember(songId) { mutableStateOf(false) }
+  val at = bestPartMs
+  val ahead by
+    remember(at) {
+      derivedStateOf { at != null && positionProvider() < at - BEST_PART_AHEAD_SLACK_MS }
+    }
+  val reaching by
+    remember(at) {
+      derivedStateOf {
+        at != null &&
+          positionProvider() in (at - BEST_PART_AHEAD_SLACK_MS)..(at + BEST_PART_HEARD_WINDOW_MS)
+      }
+    }
+  LaunchedEffect(reaching) {
+    if (reaching) heard = true
+  }
+
+  AnimatedVisibility(
+    visible = at != null && ahead && !heard,
+    enter =
+      androidx.compose.animation.expandHorizontally(
+        expandFrom = Alignment.Start,
+        animationSpec = tween(durationMillis = 180),
+      ) + fadeIn(animationSpec = tween(durationMillis = 140)),
+    exit =
+      fadeOut(animationSpec = tween(durationMillis = 100)) +
+        androidx.compose.animation.shrinkHorizontally(
+          shrinkTowards = Alignment.Start,
+          animationSpec = tween(durationMillis = 150),
+        ),
+    modifier = modifier,
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier
+        .clip(CircleShape)
+        .background(Color(0xD9161619))
+        .border(1.dp, Color(0x2EFFFFFF), CircleShape)
+        .clickable {
+          val target = at ?: return@clickable
+          haptics.performHapticFeedback(
+            androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove
+          )
+          heard = true
+          onSeek(target)
+        }
+        .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_best_part),
+        contentDescription = stringResource(R.string.best_part_description),
+        tint = Color.White,
+        modifier = Modifier.size(14.dp),
+      )
+      Spacer(Modifier.width(6.dp))
+      Text(
+        text = stringResource(R.string.best_part),
+        color = Color.White,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+      )
+    }
+  }
+}
+
 @Composable
 private fun BackgroundVideoView(
   videoUrl: String,
   isPlaying: Boolean,
   modifier: Modifier = Modifier,
-  userAgent: String = YouTubeClient.USER_AGENT_WEB,
+  mimeType: String = MimeTypes.VIDEO_MP4,
+  headers: Map<String, String> = mapOf("User-Agent" to YouTubeClient.USER_AGENT_WEB),
   initialPositionMs: Long = 0L,
+  audioPositionProvider: (() -> Long)? = null,
   onPositionChanged: ((Long) -> Unit)? = null,
   onError: (() -> Unit)? = null
 ) {
@@ -3455,29 +3667,38 @@ private fun BackgroundVideoView(
     DefaultTrackSelector(context).apply {
       parameters =
         buildUponParameters()
-          .setMaxVideoSize(4096, 4096)
-          .setForceHighestSupportedBitrate(true)
+          .setMaxVideoSize(1920, 1080)
           .build()
     }
   }
 
-  val httpDataSourceFactory = remember(userAgent) {
-    DefaultHttpDataSource.Factory()
-      .setUserAgent(userAgent)
-      .setAllowCrossProtocolRedirects(true)
-      .setConnectTimeoutMs(15_000)
-      .setReadTimeoutMs(15_000)
-      .setDefaultRequestProperties(
-        mapOf(
-          "Origin" to "https://www.youtube.com",
-          "Referer" to "https://www.youtube.com/",
-        )
-      )
+  val okHttpClient = remember(headers) {
+    okhttp3.OkHttpClient.Builder()
+      .proxy(YouTube.proxy)
+      .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+      .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+      .addInterceptor { chain ->
+        val request = chain.request()
+        val url = request.url.toString()
+        val resolvedHeaders =
+          if (headers.isNotEmpty()) headers
+          else PlayerClient.forStreamUrl(url).mediaHeaders()
+        val builder = request.newBuilder()
+        resolvedHeaders.forEach { (key, value) ->
+          builder.header(key, value)
+        }
+        chain.proceed(builder.build())
+      }
+      .build()
   }
 
-  val exoPlayer = remember(httpDataSourceFactory) {
+  val mediaSourceFactory = remember(okHttpClient) {
+    DefaultMediaSourceFactory(OkHttpDataSource.Factory(okHttpClient))
+  }
+
+  val exoPlayer = remember(mediaSourceFactory) {
     ExoPlayer.Builder(context)
-      .setMediaSourceFactory(DefaultMediaSourceFactory(httpDataSourceFactory))
+      .setMediaSourceFactory(mediaSourceFactory)
       .setTrackSelector(trackSelector)
       .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(20 * 1024 * 1024).build())
       .build()
@@ -3491,8 +3712,8 @@ private fun BackgroundVideoView(
 
   val aspectRatioFrameLayout = remember {
     AspectRatioFrameLayout(context).apply {
-      resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-      setBackgroundColor(android.graphics.Color.TRANSPARENT)
+      resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+      setBackgroundColor(android.graphics.Color.BLACK)
     }
   }
 
@@ -3522,14 +3743,18 @@ private fun BackgroundVideoView(
     }
   }
 
-  LaunchedEffect(videoUrl) {
+  LaunchedEffect(videoUrl, mimeType) {
     isVideoReady = false
+    val resolvedMime = when {
+      videoUrl.contains(".m3u8", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
+      mimeType.isNotBlank() -> mimeType
+      videoUrl.contains("webm", ignoreCase = true) -> MimeTypes.VIDEO_WEBM
+      else -> MimeTypes.VIDEO_MP4
+    }
     val mediaItem =
       MediaItem.Builder()
         .setUri(videoUrl)
-        .setMimeType(
-          if (videoUrl.contains("m3u8")) MimeTypes.APPLICATION_M3U8 else MimeTypes.VIDEO_MP4
-        )
+        .setMimeType(resolvedMime)
         .build()
     exoPlayer.setMediaItem(mediaItem)
     if (initialPositionMs > 0L) {
@@ -3538,7 +3763,7 @@ private fun BackgroundVideoView(
     exoPlayer.playWhenReady = isPlaying
     exoPlayer.prepare()
     // Advance to the next candidate if the stream stalls without rendering a frame.
-    kotlinx.coroutines.delay(8_000L)
+    kotlinx.coroutines.delay(14_000L)
     if (!isVideoReady) {
       currentOnError?.invoke()
     }
@@ -3546,21 +3771,27 @@ private fun BackgroundVideoView(
 
   LaunchedEffect(isPlaying) { exoPlayer.playWhenReady = isPlaying }
 
-  LaunchedEffect(exoPlayer, isPlaying, onPositionChanged) {
-    if (onPositionChanged == null) return@LaunchedEffect
+  LaunchedEffect(exoPlayer, isPlaying, onPositionChanged, audioPositionProvider) {
+    if (onPositionChanged == null && audioPositionProvider == null) return@LaunchedEffect
     while (true) {
-      val pos = exoPlayer.currentPosition
-      if (pos > 0L) {
-        onPositionChanged(pos)
+      val videoPos = exoPlayer.currentPosition
+      if (videoPos > 0L) {
+        onPositionChanged?.invoke(videoPos)
       }
-      kotlinx.coroutines.delay(500L)
+      if (isPlaying && isVideoReady && audioPositionProvider != null) {
+        val audioPos = audioPositionProvider()
+        if (audioPos > 0L && exoPlayer.duration > 0L && kotlin.math.abs(videoPos - audioPos) > 1_500L) {
+          exoPlayer.seekTo(audioPos.coerceAtMost(exoPlayer.duration))
+        }
+      }
+      kotlinx.coroutines.delay(750L)
     }
   }
 
   val alpha by
     animateFloatAsState(
       targetValue = if (isVideoReady) 1f else 0f,
-      animationSpec = tween(500),
+      animationSpec = tween(400),
       label = "videoAlpha"
     )
 
@@ -3580,12 +3811,6 @@ private fun BackgroundVideoView(
             addView(textureView)
             exoPlayer.setVideoTextureView(textureView)
           }
-        }
-      },
-      update = { frame ->
-        val tv = frame.getChildAt(0) as? TextureView
-        if (tv != null) {
-          exoPlayer.setVideoTextureView(tv)
         }
       },
       modifier = Modifier.fillMaxSize().alpha(alpha)

@@ -65,6 +65,7 @@ import echo.music.iad1tya.constants.PreventDuplicateTracksInQueueKey
 import echo.music.iad1tya.constants.RememberShuffleAndRepeatKey
 import echo.music.iad1tya.constants.ResumeOnBluetoothConnectKey
 import echo.music.iad1tya.constants.SeekExtraSeconds
+import echo.music.iad1tya.constants.ShowBestPartKey
 import echo.music.iad1tya.constants.ShufflePlaylistFirstKey
 import echo.music.iad1tya.constants.SimilarContent
 import echo.music.iad1tya.constants.SkipSilenceInstantKey
@@ -153,6 +154,9 @@ fun PlayerSettings(
 
   val (enableExportAsMp3, onEnableExportAsMp3Change) =
     rememberPreference(key = EnableExportAsMp3Key, defaultValue = false)
+
+  val (showBestPart, onShowBestPartChange) =
+    rememberPreference(key = ShowBestPartKey, defaultValue = true)
 
   val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -1418,6 +1422,29 @@ fun PlayerSettings(
               )
             },
             onClick = { onEnableExportAsMp3Change(!enableExportAsMp3) }
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.show_best_part)),
+            icon = painterResource(R.drawable.ic_best_part),
+            title = { Text(stringResource(R.string.show_best_part)) },
+            description = { Text(stringResource(R.string.show_best_part_subtitle)) },
+            trailingContent = {
+              Switch(
+                checked = showBestPart,
+                onCheckedChange = onShowBestPartChange,
+                thumbContent = {
+                  Icon(
+                    painter =
+                      painterResource(
+                        id = if (showBestPart) R.drawable.check else R.drawable.close
+                      ),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                  )
+                }
+              )
+            },
+            onClick = { onShowBestPartChange(!showBestPart) }
           )
         )
     )

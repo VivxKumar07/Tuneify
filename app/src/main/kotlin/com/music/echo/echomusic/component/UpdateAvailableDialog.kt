@@ -32,13 +32,27 @@ import echo.music.iad1tya.echomusic.updater.ChangelogSection
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
 import echo.music.iad1tya.ui.utils.parseMarkdownToSections
 import echo.music.iad1tya.ui.utils.parseSimpleMarkdown
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+private val updateDownloadClient: OkHttpClient by lazy {
+  OkHttpClient.Builder()
+    .followRedirects(true)
+    .followSslRedirects(true)
+    .connectTimeout(20, TimeUnit.SECONDS)
+    .readTimeout(60, TimeUnit.SECONDS)
+    .build()
+}
 
 /**
  * Tuneify In-App Auto-Update Dialog with embedded download manager and direct APK installer.
@@ -99,69 +113,71 @@ fun UpdateAvailableDialog(
     downloadProgress = 0f
 
     coroutineScope.launch(Dispatchers.IO) {
+      var outputFile: File? = null
       try {
-        var currentUrl = downloadEndpoint
-        var connection: HttpURLConnection
-        var redirects = 0
-        while (true) {
-          val url = URL(currentUrl)
-          connection = url.openConnection() as HttpURLConnection
-          connection.instanceFollowRedirects = false
-          connection.connectTimeout = 15000
-          connection.readTimeout = 15000
-          connection.connect()
+        val request = Request.Builder()
+          .url(downloadEndpoint)
+          .header("User-Agent", "Tuneify-App")
+          .build()
 
-          val responseCode = connection.responseCode
-          if (responseCode in 300..399) {
-            val redirectLocation = connection.getHeaderField("Location")
-            connection.disconnect()
-            if (redirectLocation != null && redirects < 5) {
-              currentUrl = redirectLocation
-              redirects++
-              continue
+        val response = updateDownloadClient.newCall(request).execute()
+        response.use { res ->
+          if (!res.isSuccessful) {
+            throw Exception("Server returned HTTP ${res.code}")
+          }
+
+          val body = res.body ?: throw Exception("Empty response body")
+          val totalLength = body.contentLength()
+          val downloadDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "tuneify_updates")
+          if (!downloadDir.exists()) {
+            downloadDir.mkdirs()
+          }
+
+          val targetFile = File(downloadDir, "Tuneify-$version.apk")
+          outputFile = targetFile
+
+          BufferedInputStream(body.byteStream(), 256 * 1024).use { inputStream ->
+            BufferedOutputStream(FileOutputStream(targetFile), 256 * 1024).use { outputStream ->
+              val buffer = ByteArray(128 * 1024)
+              var bytesRead: Int
+              var totalBytesRead = 0L
+              var lastProgressUpdate = 0L
+
+              while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                if (!isActive) {
+                  throw CancellationException("Download cancelled")
+                }
+                outputStream.write(buffer, 0, bytesRead)
+                totalBytesRead += bytesRead
+                if (totalLength > 0) {
+                  val now = System.currentTimeMillis()
+                  if (now - lastProgressUpdate >= 100L || totalBytesRead == totalLength) {
+                    lastProgressUpdate = now
+                    val progress = (totalBytesRead.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
+                    withContext(Dispatchers.Main) {
+                      downloadProgress = progress
+                    }
+                  }
+                }
+              }
+              outputStream.flush()
             }
           }
-          break
-        }
 
-        val totalLength = connection.contentLengthLong
-        val inputStream = connection.inputStream
-        val downloadDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "tuneify_updates")
-        if (!downloadDir.exists()) {
-          downloadDir.mkdirs()
-        }
-
-        val outputFile = File(downloadDir, "Tuneify-$version.apk")
-        val outputStream = FileOutputStream(outputFile)
-
-        val buffer = ByteArray(8192)
-        var bytesRead: Int
-        var totalBytesRead: Long = 0
-
-        while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-          outputStream.write(buffer, 0, bytesRead)
-          totalBytesRead += bytesRead
-          if (totalLength > 0) {
-            val progress = (totalBytesRead.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
-            withContext(Dispatchers.Main) {
-              downloadProgress = progress
-            }
+          withContext(Dispatchers.Main) {
+            downloadProgress = 1f
+            isDownloading = false
+            isDownloaded = true
+            downloadedFile = targetFile
+            // Automatically prompt installation
+            triggerInstall(targetFile)
           }
         }
-
-        outputStream.flush()
-        outputStream.close()
-        inputStream.close()
-        connection.disconnect()
-
-        withContext(Dispatchers.Main) {
-          isDownloading = false
-          isDownloaded = true
-          downloadedFile = outputFile
-          // Automatically prompt installation
-          triggerInstall(outputFile)
-        }
+      } catch (e: CancellationException) {
+        outputFile?.delete()
+        throw e
       } catch (e: Exception) {
+        outputFile?.delete()
         withContext(Dispatchers.Main) {
           isDownloading = false
           downloadError = e.message ?: "Failed to download update"

@@ -112,6 +112,20 @@ constructor(
                     response.request.newBuilder().header("Proxy-Authorization", auth).build()
                   } ?: response.request
                 }
+                .addInterceptor { chain ->
+                  val request = chain.request()
+                  val url = request.url.toString()
+                  val headers = echo.music.iad1tya.utils.InnerTubeXResolver.headersFor(url)
+                  if (headers.isNullOrEmpty()) {
+                    chain.proceed(request)
+                  } else {
+                    val builder = request.newBuilder()
+                    for ((key, value) in headers) {
+                      builder.header(key, value)
+                    }
+                    chain.proceed(builder.build())
+                  }
+                }
                 .build(),
             )
           )
@@ -150,13 +164,22 @@ constructor(
       val format = playbackData.format
 
       database.query {
+        val rawMime = format.mimeType.split(";")[0].trim()
+        val parsedCodec =
+          format.mimeType.split("codecs=").getOrNull(1)?.removeSurrounding("\"")
+            ?: when {
+              rawMime.contains("webm", ignoreCase = true) -> "opus"
+              rawMime.contains("mp4", ignoreCase = true) -> "mp4a.40.2"
+              rawMime.contains("ogg", ignoreCase = true) -> "vorbis"
+              rawMime.contains("mpeg", ignoreCase = true) -> "mp3"
+              else -> "opus"
+            }
         upsert(
           FormatEntity(
             id = mediaId,
             itag = format.itag,
-            mimeType = format.mimeType.split(";")[0],
-            codecs =
-              format.mimeType.split("codecs=").getOrNull(1)?.removeSurrounding("\"") ?: "opus",
+            mimeType = rawMime,
+            codecs = parsedCodec,
             bitrate = format.bitrate,
             sampleRate = format.audioSampleRate,
             contentLength = format.contentLength ?: 0L,
@@ -260,7 +283,7 @@ constructor(
       val streamUrl = playbackData.streamUrl
 
       songUrlCache["${mediaId}_${downloadQuality.name}"] =
-        streamUrl to playbackData.streamExpiresInSeconds * 1000L
+        streamUrl to (System.currentTimeMillis() + playbackData.streamExpiresInSeconds * 1000L)
       dataSpec.withUri(streamUrl.toUri())
     }
 

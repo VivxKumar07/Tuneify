@@ -1268,8 +1268,13 @@ fun HomeScreen(
           }
 
           item(key = "tuneify_recently_played_content") {
-            val rowCount = if (recentDisplaySongs.size <= 3) 1 else 2
-            val gridHeight = if (rowCount == 2) 126.dp else 60.dp
+            val rowCount =
+              when {
+                recentDisplaySongs.size <= 3 -> 1
+                recentDisplaySongs.size <= 6 -> 2
+                else -> 3
+              }
+            val gridHeight = (58.dp * rowCount) + (10.dp * (rowCount - 1))
             val recentGridState = rememberLazyGridState()
             LazyHorizontalGrid(
               state = recentGridState,
@@ -1279,8 +1284,8 @@ fun HomeScreen(
               verticalArrangement = Arrangement.spacedBy(10.dp),
               modifier = Modifier
                 .fillMaxWidth()
-                .height(gridHeight)
                 .padding(bottom = 16.dp)
+                .height(gridHeight)
             ) {
               items(
                 items = recentDisplaySongs,
@@ -1877,14 +1882,45 @@ fun HomeScreen(
                   )
                 }
                 item(key = "ai_recommendation_list") {
-                  LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.animateItem()
-                  ) {
-                    items(items = songs.distinctBy { it.id }, key = { it.id }) { songObj ->
-                      localGridItem(songObj)
+                  val aiSongItems = remember(songs) {
+                    songs.distinctBy { it.id }.map { songObj ->
+                      SongItem(
+                        id = songObj.id,
+                        title = songObj.title,
+                        artists = songObj.artists.map { com.music.innertube.models.Artist(name = it.name, id = it.id) },
+                        album = null,
+                        duration = songObj.song.duration,
+                        thumbnail = songObj.thumbnailUrl.orEmpty(),
+                        endpoint = WatchEndpoint(videoId = songObj.id)
+                      )
                     }
+                  }
+                  if (aiSongItems.size >= 4) {
+                    TuneifySongColumnGridCarousel(
+                      songs = aiSongItems,
+                      onSongClick = { song ->
+                        playerConnection.playQueue(
+                          YouTubeQueue(
+                            endpoint = song.endpoint ?: WatchEndpoint(videoId = song.id),
+                            preloadItem = song.toMediaMetadata()
+                          )
+                        )
+                      },
+                      modifier = Modifier.padding(bottom = 14.dp).animateItem()
+                    )
+                  } else {
+                    TuneifyFeaturedMixCards(
+                      songs = aiSongItems,
+                      onSongClick = { song ->
+                        playerConnection.playQueue(
+                          YouTubeQueue(
+                            endpoint = song.endpoint ?: WatchEndpoint(videoId = song.id),
+                            preloadItem = song.toMediaMetadata()
+                          )
+                        )
+                      },
+                      modifier = Modifier.padding(bottom = 18.dp).animateItem()
+                    )
                   }
                 }
               }
@@ -2045,27 +2081,75 @@ fun HomeScreen(
                   }
 
                   item(key = "keep_listening_list") {
-                    val rows = if (keepListening.size > 6) 2 else 1
-                    LazyHorizontalGrid(
-                      state = rememberLazyGridState(),
-                      rows = GridCells.Fixed(rows),
-                      contentPadding = PaddingValues(horizontal = 20.dp),
-                      horizontalArrangement = Arrangement.spacedBy(14.dp),
-                      verticalArrangement = Arrangement.spacedBy(10.dp),
-                      modifier =
-                        Modifier.fillMaxWidth()
-                          .height(
-                            (currentGridHeight +
-                              with(LocalDensity.current) {
-                                MaterialTheme.typography.bodyLarge.lineHeight.toDp() * 2 +
-                                  MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
-                              }) * rows
+                    val keepItems = remember(keepListening) {
+                      keepListening.distinctBy { it.id }.map { item ->
+                        when (item) {
+                          is Song -> SongItem(
+                            id = item.id,
+                            title = item.title,
+                            artists = item.artists.map { com.music.innertube.models.Artist(name = it.name, id = it.id) },
+                            album = null,
+                            duration = item.song.duration,
+                            thumbnail = item.thumbnailUrl.orEmpty(),
+                            endpoint = WatchEndpoint(videoId = item.id)
                           )
-                          .animateItem()
-                    ) {
-                      items(keepListening.distinctBy { it.id }, key = { it.id }) {
-                        localGridItem(it)
+                          is Album -> SongItem(
+                            id = item.id,
+                            title = item.title,
+                            artists = item.artists.map { com.music.innertube.models.Artist(name = it.name, id = it.id) },
+                            album = null,
+                            duration = null,
+                            thumbnail = item.thumbnailUrl.orEmpty(),
+                            endpoint = WatchEndpoint(playlistId = item.album.playlistId)
+                          )
+                          is Artist -> SongItem(
+                            id = item.id,
+                            title = item.title,
+                            artists = listOf(com.music.innertube.models.Artist(name = "Artist", id = item.id)),
+                            album = null,
+                            duration = null,
+                            thumbnail = item.thumbnailUrl.orEmpty(),
+                            endpoint = null
+                          )
+                          is Playlist -> SongItem(
+                            id = item.id,
+                            title = item.title,
+                            artists = listOf(com.music.innertube.models.Artist(name = "Playlist", id = null)),
+                            album = null,
+                            duration = null,
+                            thumbnail = item.thumbnails.firstOrNull().orEmpty(),
+                            endpoint = item.playlist.browseId?.let { WatchEndpoint(playlistId = it) }
+                          )
+                        }
                       }
+                    }
+                    val itemById = remember(keepListening) { keepListening.associateBy { it.id } }
+                    val openKeepItem: (SongItem) -> Unit = { mapped ->
+                      when (val orig = itemById[mapped.id]) {
+                        is Song -> playerConnection.playQueue(
+                          YouTubeQueue(
+                            endpoint = WatchEndpoint(videoId = orig.id),
+                            preloadItem = orig.toMediaMetadata()
+                          )
+                        )
+                        is Album -> navController.navigate("album/${orig.id}")
+                        is Artist -> navController.navigate("artist/${orig.id}")
+                        is Playlist -> navController.navigate("local_playlist/${orig.id}")
+                        null -> {}
+                      }
+                    }
+                    if (keepItems.size >= 4) {
+                      TuneifySongColumnGridCarousel(
+                        songs = keepItems,
+                        onSongClick = openKeepItem,
+                        modifier = Modifier.padding(bottom = 14.dp).animateItem()
+                      )
+                    } else {
+                      TuneifyFeaturedMixCards(
+                        songs = keepItems,
+                        onSongClick = openKeepItem,
+                        modifier = Modifier.padding(bottom = 18.dp).animateItem()
+                      )
                     }
                   }
                 }
@@ -2110,18 +2194,32 @@ fun HomeScreen(
                   }
 
                   item(key = "account_playlists_list") {
-                    LazyRow(
-                      contentPadding = PaddingValues(horizontal = 20.dp),
-                      horizontalArrangement = Arrangement.spacedBy(14.dp),
-                      modifier = Modifier.animateItem()
-                    ) {
-                      items(
-                        items = accountPlaylists.distinctBy { it.title.trim().lowercase() }.filter { it.title.isNotBlank() },
-                        key = { it.id },
-                      ) { item ->
-                        ytGridItem(item)
+                    val playlistItems = remember(accountPlaylists) {
+                      accountPlaylists
+                        .distinctBy { it.title.trim().lowercase() }
+                        .filter { it.title.isNotBlank() }
+                    }
+                    val mapped = remember(playlistItems) {
+                      playlistItems.map { item ->
+                        SongItem(
+                          id = item.id,
+                          title = item.title,
+                          artists = listOfNotNull(item.author),
+                          album = null,
+                          duration = null,
+                          thumbnail = item.thumbnail.orEmpty(),
+                          endpoint = item.playEndpoint ?: WatchEndpoint(playlistId = item.id)
+                        )
                       }
                     }
+                    val byId = remember(playlistItems) { playlistItems.associateBy { it.id } }
+                    TuneifyFeaturedMixCards(
+                      songs = mapped,
+                      onSongClick = { song ->
+                        byId[song.id]?.let { navController.navigateToPlaylistItem(it) }
+                      },
+                      modifier = Modifier.padding(bottom = 18.dp).animateItem()
+                    )
                   }
                 }
             }
@@ -2250,14 +2348,70 @@ fun HomeScreen(
                 }
 
                 item(key = "similar_to_list_${section.index}") {
-                  LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.animateItem()
-                  ) {
-                    items(recommendation.items.distinctBy { it.id }, key = { it.id }) { item ->
-                      ytGridItem(item)
+                  val distinctItems = remember(recommendation.items) {
+                    recommendation.items.distinctBy { it.id }
+                  }
+                  val mapped = remember(distinctItems) {
+                    distinctItems.map { item ->
+                      when (item) {
+                        is SongItem -> item
+                        is AlbumItem -> SongItem(
+                          id = item.id,
+                          title = item.title,
+                          artists = item.artists.orEmpty(),
+                          album = null,
+                          duration = null,
+                          thumbnail = item.thumbnail,
+                          endpoint = WatchEndpoint(playlistId = item.playlistId)
+                        )
+                        is PlaylistItem -> SongItem(
+                          id = item.id,
+                          title = item.title,
+                          artists = listOfNotNull(item.author),
+                          album = null,
+                          duration = null,
+                          thumbnail = item.thumbnail.orEmpty(),
+                          endpoint = item.playEndpoint ?: WatchEndpoint(playlistId = item.id)
+                        )
+                        is ArtistItem -> SongItem(
+                          id = item.id,
+                          title = item.title,
+                          artists = listOf(com.music.innertube.models.Artist(name = "Artist", id = item.id)),
+                          album = null,
+                          duration = null,
+                          thumbnail = item.thumbnail.orEmpty(),
+                          endpoint = null
+                        )
+                      }
                     }
+                  }
+                  val itemById = remember(distinctItems) { distinctItems.associateBy { it.id } }
+                  val onItemClick: (SongItem) -> Unit = { s ->
+                    when (val orig = itemById[s.id]) {
+                      is SongItem -> playerConnection.playQueue(
+                        YouTubeQueue(
+                          orig.endpoint ?: WatchEndpoint(videoId = orig.id),
+                          orig.toMediaMetadata()
+                        )
+                      )
+                      is AlbumItem -> navController.navigate("album/${orig.id}")
+                      is ArtistItem -> navController.navigate("artist/${orig.id}")
+                      is PlaylistItem -> navController.navigateToPlaylistItem(orig)
+                      null -> {}
+                    }
+                  }
+                  if (section.index % 2 == 0 && mapped.size >= 4) {
+                    TuneifySongColumnGridCarousel(
+                      songs = mapped,
+                      onSongClick = onItemClick,
+                      modifier = Modifier.padding(bottom = 14.dp).animateItem()
+                    )
+                  } else {
+                    TuneifyFeaturedMixCards(
+                      songs = mapped,
+                      onSongClick = onItemClick,
+                      modifier = Modifier.padding(bottom = 18.dp).animateItem()
+                    )
                   }
                 }
               }
@@ -2486,15 +2640,63 @@ fun HomeScreen(
                   }
                   else -> {
                     item(key = "home_section_list_${section.index}") {
-                      LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(bottom = 16.dp).animateItem()
-                      ) {
-                        items(sectionData.items.distinctBy { it.id }, key = { it.id }) { item ->
-                          ytGridItem(item)
+                      val distinctItems = remember(sectionData.items) {
+                        sectionData.items.distinctBy { it.id }
+                      }
+                      val mapped = remember(distinctItems) {
+                        distinctItems.map { item ->
+                          when (item) {
+                            is SongItem -> item
+                            is AlbumItem -> SongItem(
+                              id = item.id,
+                              title = item.title,
+                              artists = item.artists.orEmpty(),
+                              album = null,
+                              duration = null,
+                              thumbnail = item.thumbnail,
+                              endpoint = WatchEndpoint(playlistId = item.playlistId)
+                            )
+                            is PlaylistItem -> SongItem(
+                              id = item.id,
+                              title = item.title,
+                              artists = listOfNotNull(item.author),
+                              album = null,
+                              duration = null,
+                              thumbnail = item.thumbnail.orEmpty(),
+                              endpoint = item.playEndpoint ?: WatchEndpoint(playlistId = item.id)
+                            )
+                            is ArtistItem -> SongItem(
+                              id = item.id,
+                              title = item.title,
+                              artists = listOf(com.music.innertube.models.Artist(name = "Artist", id = item.id)),
+                              album = null,
+                              duration = null,
+                              thumbnail = item.thumbnail.orEmpty(),
+                              endpoint = null
+                            )
+                          }
                         }
                       }
+                      val itemById = remember(distinctItems) { distinctItems.associateBy { it.id } }
+                      val onItemClick: (SongItem) -> Unit = { s ->
+                        when (val orig = itemById[s.id]) {
+                          is SongItem -> playerConnection.playQueue(
+                            YouTubeQueue(
+                              orig.endpoint ?: WatchEndpoint(videoId = orig.id),
+                              orig.toMediaMetadata()
+                            )
+                          )
+                          is AlbumItem -> navController.navigate("album/${orig.id}")
+                          is ArtistItem -> navController.navigate("artist/${orig.id}")
+                          is PlaylistItem -> navController.navigateToPlaylistItem(orig)
+                          null -> {}
+                        }
+                      }
+                      TuneifyFeaturedMixCards(
+                        songs = mapped,
+                        onSongClick = onItemClick,
+                        modifier = Modifier.padding(bottom = 18.dp).animateItem()
+                      )
                     }
                   }
                 }
@@ -2533,6 +2735,135 @@ fun HomeScreen(
         item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(30.dp)) }
       }
     }
+    }
+  }
+}
+
+@Composable
+private fun TuneifyFeaturedMixCards(
+  songs: List<SongItem>,
+  onSongClick: (SongItem) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (songs.isEmpty()) return
+  val groups = remember(songs) { songs.chunked(4) }
+  LazyRow(
+    contentPadding = PaddingValues(horizontal = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    modifier = modifier
+  ) {
+    items(groups) { group ->
+      val lead = group.firstOrNull() ?: return@items
+      val previews = group.drop(1).take(3)
+      Column(
+        modifier = Modifier
+          .width(304.dp)
+          .clip(RoundedCornerShape(16.dp))
+          .background(Color(0xFF1C1C1E))
+          .padding(16.dp)
+      ) {
+        Box(
+          modifier = Modifier.fillMaxWidth(),
+          contentAlignment = Alignment.Center
+        ) {
+          AsyncImage(
+            model = lead.thumbnail,
+            contentDescription = lead.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+              .size(152.dp)
+              .clip(RoundedCornerShape(10.dp))
+              .background(Color(0xFF2A2A2D))
+              .clickable { onSongClick(lead) }
+          )
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+          Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(
+              text = lead.title,
+              color = Color.White,
+              fontSize = 18.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+            Text(
+              text = lead.artists.joinToString { it.name }.ifEmpty { "Mix" },
+              color = Color(0xFFAAAAAA),
+              fontSize = 12.5.sp,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
+          Box(
+            modifier = Modifier
+              .size(44.dp)
+              .clip(CircleShape)
+              .background(Color(0xFF3A3A3D))
+              .clickable { onSongClick(lead) },
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.play),
+              contentDescription = "Play",
+              tint = Color.White,
+              modifier = Modifier.size(20.dp)
+            )
+          }
+        }
+        if (previews.isNotEmpty()) {
+          Spacer(Modifier.height(12.dp))
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            previews.forEach { track ->
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clickable { onSongClick(track) },
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                AsyncImage(
+                  model = track.thumbnail,
+                  contentDescription = track.title,
+                  contentScale = ContentScale.Crop,
+                  modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(Color(0xFF2A2A2D))
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = track.title,
+                    color = Color.White,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                  )
+                  Text(
+                    text = track.artists.joinToString { it.name }.ifEmpty { "Song" },
+                    color = Color(0xFFAAAAAA),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                  )
+                }
+                Icon(
+                  painter = painterResource(R.drawable.more_vert),
+                  contentDescription = "More",
+                  tint = Color(0xFFAAAAAA),
+                  modifier = Modifier.size(18.dp)
+                )
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
