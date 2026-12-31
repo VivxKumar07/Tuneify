@@ -113,7 +113,7 @@ fun NavGraphBuilder.navigationBuilder(
 
   composable("stats") { StatsScreen(navController) }
 
-  composable("wrapped_2026") { TuneifyWrappedScreen(navController) }
+  composable("new_year_2027_picks") { NewYear2027PicksScreen(navController) }
 
   composable("mood_and_genres") { MoodAndGenresScreen(navController, scrollBehavior) }
 

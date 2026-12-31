@@ -1,8 +1,11 @@
 package echo.music.iad1tya.ui.screens.library
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,13 +13,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.luminance
+import echo.music.iad1tya.ui.component.NewYear2027Tokens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -73,7 +81,7 @@ fun LibraryScreen(navController: NavController) {
 
   val filterContent =
     @Composable {
-      Row {
+      Column {
         ChipsRow(
           chips =
             listOf(
@@ -92,8 +100,77 @@ fun LibraryScreen(navController: NavController) {
                 it
               }
           },
-          modifier = Modifier.weight(1f),
         )
+        // Quick action chips matching Desktop v1.3.1 (2027 Picks uses PrimaryContainer + gold rim)
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .horizontalScroll(rememberScrollState())
+              .padding(horizontal = 16.dp, vertical = 4.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+          val picksShape = RoundedCornerShape(12.dp)
+          val picksBg = MaterialTheme.colorScheme.primaryContainer
+          val picksRim = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+          val picksIconTint = if (isDark) NewYear2027Tokens.Champagne else MaterialTheme.colorScheme.primary
+
+          Row(
+            modifier =
+              Modifier.height(36.dp)
+                .clip(picksShape)
+                .background(picksBg, picksShape)
+                .border(1.dp, picksRim, picksShape)
+                .clickable { navController.navigate("new_year_2027_picks") }
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.AutoAwesome,
+              contentDescription = null,
+              tint = picksIconTint,
+              modifier = Modifier.size(16.dp),
+            )
+            Text(
+              text = "2027 Picks",
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
+              style = MaterialTheme.typography.labelLarge,
+              maxLines = 1,
+            )
+          }
+
+          listOf(
+            Triple("Spotify Import", R.drawable.music_note) { navController.navigate("settings/spotify_import") },
+            Triple("Listening Stats", R.drawable.history) { navController.navigate("stats") },
+          ).forEach { (label, iconRes, onTap) ->
+            Row(
+              modifier =
+                Modifier.height(36.dp)
+                  .clip(picksShape)
+                  .background(MaterialTheme.colorScheme.surfaceContainer, picksShape)
+                  .border(1.dp, MaterialTheme.colorScheme.outline, picksShape)
+                  .clickable(onClick = onTap)
+                  .padding(horizontal = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+              )
+            }
+          }
+        }
       }
     }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,10 +53,11 @@ import echo.music.iad1tya.ui.component.glass.dynamicGlassSurface
 import echo.music.iad1tya.ui.screens.Screens
 
 /**
- * Tuneify Perfect-Pill Liquid Glass Bottom Navigation Bar.
- *
- * Implements a floating liquid glass pill container with a sliding highlighter pill
- * that smoothly glides with spring animation between navigation options.
+ * Floating Pill Bottom Navigation Bar matched to Tuneify Desktop v1.3.1:
+ * - Dark NY2027: warm #120F0A @ 93% alpha capsule, 1dp vertical gold-to-warm rim,
+ *   sliding translucent champagne-gold active pill (#F5C542 @ 18% fill, #F5C542 @ 46% stroke),
+ *   gold active icon/label, #A39988 inactive items.
+ * - Light NY2027: warm #FFFFFF @ 94% alpha capsule with subtle warm gold rim.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -71,34 +73,39 @@ fun ExpressiveBottomNavBar(
   accentColor: Color = TuneifyGlassTokens.VoltLime,
 ) {
   val haptic = LocalHapticFeedback.current
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val ny2027 = LocalNewYear2027Effects.current
 
   val dynamicAccent by animateColorAsState(
-    targetValue = accentColor,
-    animationSpec = tween(durationMillis = 350),
+    targetValue = if (ny2027) {
+      if (isDark) NewYear2027Tokens.Champagne else NewYear2027Tokens.LightPrimary
+    } else accentColor,
+    animationSpec = tween(durationMillis = 320),
     label = "navDynamicAccent"
   )
 
-  // Perfect pill container shape
   val navShape = CircleShape
-  val containerBrush = if (pureBlack) {
-    Brush.verticalGradient(
+
+  val containerColor = when {
+    ny2027 && isDark -> if (pureBlack) Color(0xF0080705) else NewYear2027Tokens.DarkNavGlass.copy(alpha = 0.93f)
+    ny2027 && !isDark -> Color.White.copy(alpha = 0.94f)
+    !isDark -> Color.White.copy(alpha = 0.94f)
+    pureBlack -> dynamicGlassBase(dynamicAccent, tintWeight = 0.10f).copy(alpha = 0.92f)
+    else -> dynamicGlassSurface(dynamicAccent, alpha = 0.90f, tintWeight = 0.18f)
+  }
+
+  val rimBrush = when {
+    ny2027 && isDark -> NewYear2027Tokens.darkRimBrush(topAlpha = 0.34f, midAlpha = 0.07f, bottomAlpha = 0.24f)
+    !isDark -> NewYear2027Tokens.lightRimBrush()
+    else -> Brush.verticalGradient(
       listOf(
-        dynamicGlassSurface(dynamicAccent, alpha = 0.86f, tintWeight = 0.22f),
-        dynamicGlassSurface(dynamicAccent, alpha = 0.94f, tintWeight = 0.14f)
-      )
-    )
-  } else {
-    Brush.verticalGradient(
-      listOf(
-        dynamicGlassSurface(dynamicAccent, alpha = 0.82f, tintWeight = 0.24f),
-        dynamicGlassSurface(dynamicAccent, alpha = 0.90f, tintWeight = 0.18f),
-        dynamicGlassSurface(dynamicAccent, alpha = 0.94f, tintWeight = 0.20f)
+        Color(0x38FFFFFF),
+        Color(0x14FFFFFF),
+        dynamicAccent.copy(alpha = 0.30f),
       )
     )
   }
-  val inactiveTint = Color(0xCCFFFFFF)
 
-  // Find active item index
   val activeIndex = navigationItems.indexOfFirst { screen ->
     when (screen) {
       Screens.Home -> currentRoute == Screens.Home.route
@@ -111,7 +118,6 @@ fun ExpressiveBottomNavBar(
     }
   }.let { if (it >= 0) it else 0 }
 
-  // Animated sliding position across items
   val animatedIndex by animateFloatAsState(
     targetValue = activeIndex.toFloat(),
     animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
@@ -120,96 +126,69 @@ fun ExpressiveBottomNavBar(
 
   Box(
     modifier = modifier
-      .padding(horizontal = 20.dp, vertical = 6.dp)
+      .padding(horizontal = 16.dp, vertical = 4.dp)
       .height(66.dp)
       .shadow(
-        elevation = 20.dp,
+        elevation = if (isDark) 20.dp else 12.dp,
         shape = navShape,
         clip = false,
-        ambientColor = Color(0x99000000),
-        spotColor = Color(0x80000000)
+        ambientColor = if (isDark) Color(0x99000000) else Color(0x1C1C160C),
+        spotColor = if (isDark) Color(0x88000000) else Color(0x1C1C160C)
       )
       .clip(navShape)
-      .background(dynamicGlassBase(dynamicAccent, tintWeight = 0.12f).copy(alpha = 0.85f), navShape)
-      .background(containerBrush, navShape)
-      .border(
-        width = 1.dp,
-        brush = Brush.linearGradient(
-          listOf(
-            Color(0x48FFFFFF),
-            Color(0x16FFFFFF),
-            dynamicAccent.copy(alpha = 0.30f)
-          )
-        ),
-        shape = navShape
-      )
-      .padding(horizontal = 6.dp, vertical = 4.dp),
+      .background(containerColor, navShape)
+      .border(width = 1.dp, brush = rimBrush, shape = navShape)
+      .padding(horizontal = 6.dp, vertical = 5.dp),
     contentAlignment = Alignment.CenterStart
   ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
       val totalWidth = maxWidth
       val count = navigationItems.size.coerceAtLeast(1)
       val itemWidth = totalWidth / count
-      val pillWidth = (itemWidth - 6.dp).coerceAtLeast(56.dp)
+      val pillWidth = (itemWidth - 6.dp).coerceAtLeast(52.dp)
       val pillHeight = 54.dp
       val pillShape = CircleShape
 
-      // 1. Sliding Refractive Liquid Glass-Green Highlighter Pill
+      val activePillFill = when {
+        ny2027 && isDark -> NewYear2027Tokens.Champagne.copy(alpha = 0.18f)
+        !isDark -> dynamicAccent.copy(alpha = 0.14f)
+        else -> dynamicAccent.copy(alpha = 0.24f)
+      }
+      val activePillStroke = when {
+        ny2027 && isDark -> NewYear2027Tokens.Champagne.copy(alpha = 0.46f)
+        !isDark -> dynamicAccent.copy(alpha = 0.28f)
+        else -> Color(0x66FFFFFF)
+      }
+
+      // 1. Sliding translucent champagne-gold active pill
       Box(
         modifier = Modifier
           .offset(x = itemWidth * animatedIndex + (itemWidth - pillWidth) / 2f)
           .width(pillWidth)
           .height(pillHeight)
           .align(Alignment.CenterStart)
-          .shadow(
-            elevation = 12.dp,
-            shape = pillShape,
-            clip = false,
-            ambientColor = dynamicAccent.copy(alpha = 0.40f),
-            spotColor = dynamicAccent.copy(alpha = 0.60f)
-          )
           .clip(pillShape)
-          // Liquid glass-green gradient: dynamic artwork refraction
-          .background(
-            Brush.verticalGradient(
-              listOf(
-                dynamicAccent.copy(alpha = 0.90f), // Top bright luminous glass highlight
-                dynamicAccent.copy(alpha = 0.75f), // Middle caustic refractive tone
-                dynamicAccent.copy(alpha = 0.50f)  // Translucent glass base
-              )
-            ),
-            pillShape
-          )
-          // Glass specular reflection highlight (top sheen)
-          .border(
-            width = 1.25.dp,
-            brush = Brush.verticalGradient(
-              listOf(
-                Color(0xE6FFFFFF), // Top specular white reflection
-                dynamicAccent.copy(alpha = 0.65f),
-                dynamicAccent.copy(alpha = 0.25f)
-              )
-            ),
-            shape = pillShape
-          )
+          .background(activePillFill, pillShape)
+          .border(width = 1.dp, color = activePillStroke, shape = pillShape)
       ) {
-        // Inner upper-half specular caustic glow
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(pillHeight / 2)
-            .background(
-              Brush.verticalGradient(
-                listOf(
-                  Color(0x45FFFFFF),
-                  Color.Transparent
+        if (isDark) {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(pillHeight / 2)
+              .background(
+                Brush.verticalGradient(
+                  listOf(
+                    Color(0x28FFF6DC),
+                    Color.Transparent
+                  )
                 )
               )
-            )
-        )
+          )
+        }
       }
 
-      // 2. Navigation items row above the sliding pill
+      // 2. Navigation items row
       Row(
         modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically
@@ -217,19 +196,27 @@ fun ExpressiveBottomNavBar(
         navigationItems.forEachIndexed { index, screen ->
           val isSelected = index == activeIndex
 
-          val isLuminous = (dynamicAccent.red * 0.299f + dynamicAccent.green * 0.587f + dynamicAccent.blue * 0.114f) > 0.45f
-          val activeContentTint = if (isLuminous) Color(0xFF071A0B) else Color.White
-          val inactiveContentTint = Color(0xD9FFFFFF)
+          val activeContentTint = when {
+            ny2027 && isDark -> NewYear2027Tokens.Champagne
+            ny2027 && !isDark -> NewYear2027Tokens.LightPrimary
+            !isDark -> MaterialTheme.colorScheme.onSurface
+            else -> Color.White
+          }
+          val inactiveContentTint = when {
+            ny2027 && isDark -> NewYear2027Tokens.SandGrey
+            !isDark -> NewYear2027Tokens.LightOnSurfaceVariant
+            else -> Color(0xFF9E9EA8)
+          }
 
           val contentTint by animateColorAsState(
             targetValue = if (isSelected) activeContentTint else inactiveContentTint,
-            animationSpec = tween(durationMillis = 200),
+            animationSpec = tween(durationMillis = 180),
             label = "navContentTint_$index"
           )
 
           val itemScale by animateFloatAsState(
             targetValue = if (isSelected) 1.04f else 0.96f,
-            animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
             label = "navItemScale_$index"
           )
 
@@ -271,11 +258,11 @@ fun ExpressiveBottomNavBar(
                   contentDescription = stringResource(screen.titleId),
                   contentScale = ContentScale.Crop,
                   modifier = Modifier
-                    .size(24.dp)
+                    .size(23.dp)
                     .clip(CircleShape)
                     .border(
                       if (isSelected) 1.5.dp else 1.dp,
-                      if (isSelected) activeContentTint else Color(0x44FFFFFF),
+                      if (isSelected) activeContentTint else inactiveContentTint.copy(alpha = 0.4f),
                       CircleShape
                     )
                 )
@@ -284,19 +271,19 @@ fun ExpressiveBottomNavBar(
                   painter = painterResource(if (isSelected) screen.iconIdActive else screen.iconIdInactive),
                   contentDescription = stringResource(screen.titleId),
                   tint = contentTint,
-                  modifier = Modifier.size(23.dp)
+                  modifier = Modifier.size(21.dp)
                 )
               }
 
               Text(
                 text = stringResource(screen.titleId),
                 fontSize = 10.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = contentTint,
                 maxLines = 1,
-                lineHeight = 11.sp,
+                lineHeight = 12.sp,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 1.dp)
+                modifier = Modifier.padding(top = 2.dp)
               )
             }
           }

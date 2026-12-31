@@ -20,8 +20,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import echo.music.iad1tya.constants.NewYear2027EffectsKey
+import echo.music.iad1tya.ui.component.LocalNewYear2027Actions
+import echo.music.iad1tya.ui.component.NewYear2027Tokens
+import echo.music.iad1tya.utils.rememberPreference
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,6 +77,9 @@ fun SettingsScreen(
 
   var searchQuery by rememberSaveable { mutableStateOf("") }
   val searchLower = searchQuery.lowercase()
+  val (ny2027Effects, onNy2027EffectsChange) = rememberPreference(NewYear2027EffectsKey, defaultValue = true)
+  val ny2027Actions = LocalNewYear2027Actions.current
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
   val accountText = stringResource(R.string.account)
   val appearanceText = stringResource(R.string.appearance)
@@ -114,13 +124,13 @@ fun SettingsScreen(
         Text(
           text = stringResource(R.string.settings),
           style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
-          color = Color.White,
+          color = MaterialTheme.colorScheme.onSurface,
           modifier = Modifier.padding(start = 8.dp, top = 8.dp)
         )
         Text(
           text = stringResource(R.string.settings_tagline),
           style = MaterialTheme.typography.bodyMedium,
-          color = TuneifyGlassTokens.TextSecondary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 16.dp)
         )
 
@@ -129,19 +139,19 @@ fun SettingsScreen(
           onValueChange = { searchQuery = it },
           singleLine = true,
           maxLines = 1,
-          textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+          textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
           placeholder = {
             Text(
               text = stringResource(R.string.search),
               style = MaterialTheme.typography.bodyLarge,
-              color = Color.White.copy(alpha = 0.6f)
+              color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           },
           leadingIcon = {
             Icon(
               imageVector = Icons.Rounded.Search,
               contentDescription = stringResource(R.string.search),
-              tint = Color(0xFFB0B0B8),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.size(20.dp)
             )
           },
@@ -151,7 +161,7 @@ fun SettingsScreen(
                 Icon(
                   imageVector = Icons.Rounded.Clear,
                   contentDescription = "Clear",
-                  tint = Color.White.copy(alpha = 0.7f)
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
               }
             }
@@ -159,26 +169,22 @@ fun SettingsScreen(
           shape = CircleShape,
           colors =
             TextFieldDefaults.colors(
-              focusedContainerColor = Color(0xFF161619),
-              unfocusedContainerColor = Color(0xFF0E0E10),
+              focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+              unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
               focusedIndicatorColor = Color.Transparent,
               unfocusedIndicatorColor = Color.Transparent,
               disabledIndicatorColor = Color.Transparent,
-              focusedTextColor = Color.White,
-              unfocusedTextColor = Color.White,
-              cursorColor = Color.White
+              focusedTextColor = MaterialTheme.colorScheme.onSurface,
+              unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+              cursorColor = MaterialTheme.colorScheme.primary
             ),
           modifier =
             Modifier.fillMaxWidth()
               .padding(bottom = 16.dp)
               .border(
                 width = 1.dp,
-                brush = Brush.verticalGradient(
-                  listOf(
-                    Color(0x28FFFFFF),
-                    Color(0x0DFFFFFF)
-                  )
-                ),
+                color = if (ny2027Effects && isDark) NewYear2027Tokens.Champagne.copy(alpha = 0.22f)
+                        else MaterialTheme.colorScheme.outlineVariant,
                 shape = CircleShape
               )
         )
@@ -519,7 +525,71 @@ fun SettingsScreen(
       }
     }
 
-    val itemsList = accountGroup + audioGroup + personalizeGroup + libraryGroup + systemGroup
+    val newYear2027Group = buildList {
+      if (matches("new year", "2027", "theme", "effects", "champagne", "gold", "celebration", "sparkles")) {
+        add(
+          Material3SettingsItem(
+            icon = rememberVectorPainter(Icons.Rounded.AutoAwesome),
+            iconBackgroundColor = NewYear2027Tokens.Champagne,
+            title = { Text("New Year 2027 theme & effects") },
+            description = { Text("Warm espresso-gold palette, top bloom & gentle starlight dust") },
+            trailingContent = {
+              Switch(
+                checked = ny2027Effects,
+                onCheckedChange = { onNy2027EffectsChange(it) }
+              )
+            },
+            onClick = { onNy2027EffectsChange(!ny2027Effects) }
+          )
+        )
+      }
+      if (matches("2027 picks", "new year", "party", "curated", "picks")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.music_note),
+            iconBackgroundColor = NewYear2027Tokens.DarkPrimaryContainer,
+            title = { Text("Open 2027 Picks") },
+            description = { Text("Curated song-only party, Bollywood, Punjabi, EDM & chill shelves") },
+            onClick = { navController.navigate("new_year_2027_picks") }
+          )
+        )
+      }
+      if (matches("replay", "intro", "wish", "splash", "2027", "greeting")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.replay),
+            iconBackgroundColor = NewYear2027Tokens.DarkSurfaceContainerHighest,
+            title = { Text("Replay Intro & Wish") },
+            description = { Text("Watch the 2026 → 2027 balloon splash and wish popup again") },
+            onClick = { ny2027Actions.replayIntroAndWish() }
+          )
+        )
+      }
+      if (matches("spotify import", "import", "playlist", "spotify")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.playlist_add),
+            iconBackgroundColor = TuneifyTokens.Mint,
+            title = { Text("Spotify Import") },
+            description = { Text("Bring your Spotify playlists straight into Tuneify") },
+            onClick = { navController.navigate("settings/spotify_import") }
+          )
+        )
+      }
+      if (matches("stats", "listening stats", "history")) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.history),
+            iconBackgroundColor = NewYear2027Tokens.DarkSecondary,
+            title = { Text("Listening Stats") },
+            description = { Text("Top songs, artists, albums & listening insights") },
+            onClick = { navController.navigate("stats") }
+          )
+        )
+      }
+    }
+
+    val itemsList = newYear2027Group + accountGroup + audioGroup + personalizeGroup + libraryGroup + systemGroup
 
     val finalItemsList =
       if (searchQuery.isNotEmpty()) {
@@ -572,6 +642,14 @@ fun SettingsScreen(
     } else {
       Spacer(modifier = Modifier.height(16.dp))
 
+      if (newYear2027Group.isNotEmpty()) {
+        Material3SettingsGroup(
+          title = "New Year 2027 & Imports",
+          scrollState = scrollState,
+          items = newYear2027Group
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+      }
       if (accountGroup.isNotEmpty()) {
         Material3SettingsGroup(
           title = stringResource(R.string.settings_group_account),
@@ -631,7 +709,7 @@ fun SettingsScreen(
             Text(
               text = stringResource(R.string.settings),
               style = MaterialTheme.typography.titleLarge,
-              color = Color.White,
+              color = MaterialTheme.colorScheme.onSurface,
               fontWeight = FontWeight.Bold
             )
           }
@@ -641,13 +719,13 @@ fun SettingsScreen(
             Icon(
               painterResource(R.drawable.arrow_back),
               contentDescription = null,
-              tint = Color.White
+              tint = MaterialTheme.colorScheme.onSurface
             )
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = Color.Transparent,
-          scrolledContainerColor = Color(0xE6000000)
+          scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
         )
       )
     }

@@ -39,79 +39,79 @@ object TuneifyTokens {
   // Brand core â€” the fixed identity. Never remapped by the user's theme-colour preference.
   // ---------------------------------------------------------------------------------------------
   object Brand {
-    /** The one accent. "Volt" lime: vivid, slightly green-shifted, legible with near-black text. */
-    val Lime = Color(0xFFFFFFFF)
+    /** Champagne Gold — Tuneify New Year 2027 primary accent. */
+    val Lime = Color(0xFFF5C542)
 
-    val LimeDeep = Color(0xFFE5E5EA)
+    val LimeDeep = Color(0xFFE3A62B)
 
-    val LimeSoft = Color(0xFF1E1E22)
+    val LimeSoft = Color(0xFF2A2210)
 
-    val OnLime = Color(0xFF000000)
+    val OnLime = Color(0xFF1A1204)
 
-    val Forest = Color(0xFF161619)
-    val ForestDeep = Color(0xFF0E0E10)
+    val Forest = Color(0xFF15120C)
+    val ForestDeep = Color(0xFF090806)
 
-    val Mint = Color(0xFFFFFFFF)
-    val Teal = Color(0xFFD1D1D6)
-    val Amber = Color(0xFFFFFFFF)
-    val Coral = Color(0xFFFF5449)
-    val Sky = Color(0xFFFFFFFF)
-    val Violet = Color(0xFFD1D1D6)
+    val Mint = Color(0xFF4FD1B8)
+    val Teal = Color(0xFFC9A86A)
+    val Amber = Color(0xFFF5C542)
+    val Coral = Color(0xFFFF6B57)
+    val Sky = Color(0xFF60A5FA)
+    val Violet = Color(0xFFC084FC)
 
-    val VioletDeep = Color(0xFF3F3F46)
-    val Magenta = Color(0xFF8E8E93)
-    val Pink = Color(0xFFD1D1D6)
+    val VioletDeep = Color(0xFF2B1740)
+    val Magenta = Color(0xFFFF7597)
+    val Pink = Color(0xFFFF7597)
 
-    val Olive = Color(0xFF1E1E22)
+    val Olive = Color(0xFF272116)
   }
 
   object Light {
-    val Background = Color(0xFFF7F7F8)
-    val Surface = Color(0xFFFFFFFF)
-    val Elevated = Color(0xFFF0F0F2)
-    val TextPrimary = Color(0xFF09090B)
-    val TextSecondary = Color(0xFF636366)
+    val Background = Color(0xFFFFFDF9)
+    val Surface = Color(0xFFF7F3EA)
+    val Elevated = Color(0xFFEFE9DC)
+    val TextPrimary = Color(0xFF1C160C)
+    val TextSecondary = Color(0xFF6E6350)
 
-    val Border = Color(0xFF09090B)
+    val Border = Color(0xFFCFC4AC)
 
-    val BorderSubtle = Color(0xFFE5E5EA)
+    val BorderSubtle = Color(0xFFE6DEC9)
 
-    val Hairline = Color(0x14000000)
+    val Hairline = Color(0x181C160C)
 
-    val Yellow = Brand.Lime
+    val Yellow = Color(0xFF9E7100)
     val Red = Brand.Coral
     val Blue = Brand.Sky
     val Green = Brand.Mint
     val Purple = Brand.Violet
-    val Pink = Color(0xFFFF7FB2)
+    val Pink = Color(0xFFFF7597)
     val Cyan = Brand.Teal
-    val Amber = Brand.Amber
-    val OnYellow = Brand.OnLime
+    val Amber = Color(0xFF9E7100)
+    val OnYellow = Color(0xFFFFFFFF)
   }
 
   object Dark {
-    /** Near-black with a green tint â€” never pure #000 except in the explicit pure-black mode. */
-    val Background = Color(0xFF000000)
-    val Surface = Color(0xFF0E0E10)
-    val Elevated = Color(0xFF161619)
-    val SurfaceHigh = Color(0xFF1E1E22)
-    val TextPrimary = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFF8E8E93)
+    /** Warm Flixora-inspired espresso-obsidian canvas. */
+    val Background = Color(0xFF090806)
+    val Surface = Color(0xFF15120C)
+    val Elevated = Color(0xFF1E1A11)
+    val SurfaceHigh = Color(0xFF272116)
+    val TextPrimary = Color(0xFFFAF6EE)
+    val TextSecondary = Color(0xFFA39988)
 
-    val Border = Color(0xFF222226)
+    val Border = Color(0xFF2E261A)
 
-    val BorderSubtle = Color(0xFF18181B)
+    val BorderSubtle = Color(0xFF201A11)
 
-    val BorderHigh = Color(0xFF3A3A3E)
+    val BorderHigh = Color(0x57F5C542)
 
-    val Hairline = Color(0xFF18181B)
+    val Hairline = Color(0xFF201A11)
 
     val Yellow = Brand.Lime
     val Red = Brand.Coral
     val Blue = Brand.Sky
     val Green = Brand.Mint
     val Purple = Brand.Violet
-    val Pink = Color(0xFFFF7FB2)
+    val Pink = Color(0xFFFF7597)
     val Cyan = Brand.Teal
     val Amber = Brand.Amber
     val OnYellow = Brand.OnLime

@@ -85,41 +85,41 @@ import kotlin.math.sin
  * Tuneify Organic Glassmorphism & Expressive Design System Tokens.
  */
 object TuneifyGlassTokens {
-  val ForestDark = Color(0xFF000000)
-  val ForestCanvas = Color(0xFF050506)
-  val ForestDeep = Color(0xFF0E0E10)
+  val ForestDark = Color(0xFF050403)
+  val ForestCanvas = Color(0xFF090806)
+  val ForestDeep = Color(0xFF100D09)
 
-  // Monochrome-First Charcoal Glass Accent (album art is the sole source of color)
-  val VoltLime = Color(0xFFFFFFFF)
-  val VoltLimeBright = Color(0xFFFFFFFF)
-  val VoltLimeDeep = Color(0xFFD1D1D6)
-  val VoltLimeSoft = Color(0xFF1E1E22)
-  val OnVoltLime = Color(0xFF000000)
+  // Warm Champagne-Gold primary accent (New Year 2027)
+  val VoltLime = Color(0xFFF5C542)
+  val VoltLimeBright = Color(0xFFFFE687)
+  val VoltLimeDeep = Color(0xFFE3A62B)
+  val VoltLimeSoft = Color(0xFF2A2210)
+  val OnVoltLime = Color(0xFF1A1204)
 
-  // Supporting neutral grays
-  val SageMuted = Color(0xFF8E8E93)
-  val SageLight = Color(0xFFD1D1D6)
-  val EmeraldGlow = Color(0xFF1E1E22)
-  val MintAccent = Color(0xFFFFFFFF)
-  val ForestGreen = Color(0xFF161619)
+  // Supporting warm champagne neutrals
+  val SageMuted = Color(0xFFA39988)
+  val SageLight = Color(0xFFC9A86A)
+  val EmeraldGlow = Color(0xFF272116)
+  val MintAccent = Color(0xFF4FD1B8)
+  val ForestGreen = Color(0xFF15120C)
 
-  // Charcoal Liquid Glass surface colors (crisp translucent charcoal + white hairline rims)
-  val GlassBg = Color(0xCC161619)
-  val GlassBgElevated = Color(0xDB161619)
-  val GlassBgFloatingNav = Color(0xD90E0E10)
-  val GlassBorder = Color(0x24FFFFFF)
-  val GlassBorderSubtle = Color(0x14FFFFFF)
-  val GlassBorderLime = Color(0x38FFFFFF)
+  // Espresso-Obsidian Glass surface colors (subtle champagne rim)
+  val GlassBg = Color(0xEB15120C)
+  val GlassBgElevated = Color(0xF014110B)
+  val GlassBgFloatingNav = Color(0xED120F0A)
+  val GlassBorder = Color(0x2EF5C542)
+  val GlassBorderSubtle = Color(0x1AF5C542)
+  val GlassBorderLime = Color(0x57F5C542)
 
   // Typography
-  val TextPrimary = Color(0xFFFFFFFF)
-  val TextSecondary = Color(0xFF8E8E93)
-  val TextTertiary = Color(0xFF636366)
+  val TextPrimary = Color(0xFFFAF6EE)
+  val TextSecondary = Color(0xFFA39988)
+  val TextTertiary = Color(0xFF7A7162)
 
-  // Standard Corner Radii (architectural & crisp)
+  // Standard Corner Radii
   val RadiusSmall = 8.dp
-  val RadiusMedium = 12.dp
-  val RadiusLarge = 16.dp
+  val RadiusMedium = 14.dp
+  val RadiusLarge = 18.dp
   val RadiusXLarge = 24.dp
   val RadiusPill = 999.dp
 }
@@ -272,8 +272,8 @@ fun Modifier.glassSurface(
         elevation = elevation,
         shape = shape,
         clip = false,
-        ambientColor = Color(0x66000000),
-        spotColor = Color(0x40000000)
+        ambientColor = Color(0x88000000),
+        spotColor = Color(0x66000000)
       )
     } else Modifier
   )
@@ -281,8 +281,8 @@ fun Modifier.glassSurface(
   .background(
     brush = Brush.verticalGradient(
       listOf(
-        Color(0xFF1E1E22).copy(alpha = (backgroundColor.alpha * 0.96f).coerceIn(0.68f, 0.92f)),
-        Color(0xFF121215).copy(alpha = (backgroundColor.alpha * 0.92f).coerceIn(0.64f, 0.90f))
+        Color(0xFF1E1A11).copy(alpha = (backgroundColor.alpha * 0.96f).coerceIn(0.76f, 0.95f)),
+        Color(0xFF14110B).copy(alpha = (backgroundColor.alpha * 0.94f).coerceIn(0.74f, 0.94f))
       )
     ),
     shape = shape
@@ -291,9 +291,9 @@ fun Modifier.glassSurface(
     width = borderWidth,
     brush = Brush.verticalGradient(
       listOf(
-        Color(0x2EFFFFFF),
-        Color(0x0DFFFFFF),
-        Color(0x08FFFFFF)
+        Color(0x42F5C542),
+        Color(0x14FFF3C8),
+        Color(0x14E3A62B)
       )
     ),
     shape = shape
@@ -431,9 +431,10 @@ fun GlassButton(
   modifier: Modifier = Modifier,
   size: Dp = 44.dp,
   backgroundColor: Color = TuneifyGlassTokens.GlassBg,
-  iconTint: Color = TuneifyGlassTokens.TextPrimary,
+  iconTint: Color = MaterialTheme.colorScheme.onSurface,
   icon: @Composable () -> Unit
 ) {
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
@@ -442,6 +443,15 @@ fun GlassButton(
     label = "glassBtnScale"
   )
 
+  val surfaceMod = if (isDark) {
+    Modifier.glassSurface(shape = CircleShape, backgroundColor = backgroundColor, elevation = 2.dp)
+  } else {
+    Modifier
+      .clip(CircleShape)
+      .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+      .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+  }
+
   Box(
     modifier = modifier
       .size(size)
@@ -449,7 +459,7 @@ fun GlassButton(
         scaleX = scale
         scaleY = scale
       }
-      .glassSurface(shape = CircleShape, backgroundColor = backgroundColor, elevation = 2.dp)
+      .then(surfaceMod)
       .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
     contentAlignment = Alignment.Center
   ) {
@@ -468,35 +478,26 @@ fun GlassButton(
 @Composable
 fun TuneifyWaveformLogo(
   modifier: Modifier = Modifier,
-  accentColor: Color = LocalDynamicAccentColor.current,
+  accentColor: Color = MaterialTheme.colorScheme.onSurface,
   showText: Boolean = true,
-  textColor: Color = TuneifyGlassTokens.TextPrimary
+  textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
   Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-    // 5 vertical rounded capsules with center peak
-    val barHeights = listOf(10.dp, 18.dp, 26.dp, 18.dp, 10.dp)
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(3.dp),
-      modifier = Modifier.height(28.dp)
-    ) {
-      barHeights.forEach { height ->
-        Box(
-          modifier = Modifier
-            .width(4.dp)
-            .height(height)
-            .clip(CircleShape)
-            .background(accentColor)
-        )
-      }
-    }
+    // Original Tuneify 5-bar waveform mark — clean, untouched
+    Icon(
+      painter = painterResource(R.drawable.ic_tuneify_logo),
+      contentDescription = null,
+      tint = textColor,
+      modifier = Modifier.size(26.dp)
+    )
 
     if (showText) {
-      Spacer(Modifier.width(10.dp))
+      Spacer(Modifier.width(8.dp))
       Text(
-        text = "Tuneify",
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
+        text = "tuneify",
+        fontFamily = echo.music.iad1tya.ui.theme.AlataFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 23.sp,
         color = textColor,
         letterSpacing = (-0.4).sp
       )
@@ -919,80 +920,49 @@ fun DynamicArtworkBackground(
   content: @Composable () -> Unit
 ) {
   val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-  val ambientAlbum = LocalAmbientAlbumColor.current
-  val effectiveGlow = if (ambientAlbum != Color.Unspecified) ambientAlbum else accentColor
-  val animatedAccent by animateColorAsState(
-    targetValue = effectiveGlow,
-    animationSpec = tween(durationMillis = 600),
-    label = "ambientAlbumAccent"
-  )
-  val hasTint = remember(animatedAccent) {
-    animatedAccent != Color.Unspecified &&
-      animatedAccent != Color.White &&
-      (kotlin.math.abs(animatedAccent.red - animatedAccent.green) >= 0.03f ||
-        kotlin.math.abs(animatedAccent.green - animatedAccent.blue) >= 0.03f)
+  val ny2027 = echo.music.iad1tya.ui.component.LocalNewYear2027Effects.current
+  val bg = MaterialTheme.colorScheme.background
+
+  val bloomColor = if (ny2027) {
+    echo.music.iad1tya.ui.component.NewYear2027Tokens.Champagne
+  } else {
+    val ambientAlbum = LocalAmbientAlbumColor.current
+    if (ambientAlbum != Color.Unspecified) ambientAlbum else accentColor
   }
-  // Complementary shifted secondary bloom for a lush YT Music-style top ambient light
-  val secondaryGlow = remember(animatedAccent) {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-      (animatedAccent.red * 255).toInt(),
-      (animatedAccent.green * 255).toInt(),
-      (animatedAccent.blue * 255).toInt(),
-      hsv
+  val hasTint = ny2027 || (
+    bloomColor != Color.Unspecified &&
+      bloomColor != Color.White &&
+      (kotlin.math.abs(bloomColor.red - bloomColor.green) >= 0.03f ||
+        kotlin.math.abs(bloomColor.green - bloomColor.blue) >= 0.03f)
     )
-    hsv[0] = (hsv[0] + 42f) % 360f
-    hsv[1] = (hsv[1] * 0.92f).coerceIn(0f, 1f)
-    hsv[2] = hsv[2].coerceAtLeast(0.55f)
-    Color(android.graphics.Color.HSVToColor(hsv))
-  }
-  val bg = if (isDark) Color(0xFF050506) else Color(0xFFF7F7F8)
+
   Box(
     modifier = modifier
       .fillMaxSize()
       .background(bg)
       .drawWithCache {
-        val bandH = (size.height * 0.44f).coerceAtLeast(320f)
-        val topLeftBloom = if (hasTint) {
+        val bandH = (size.height * 0.36f).coerceAtLeast(260f)
+        val topBloom = if (hasTint) {
           Brush.radialGradient(
             colors = listOf(
-              animatedAccent.copy(alpha = if (isDark) 0.44f else 0.18f),
-              animatedAccent.copy(alpha = if (isDark) 0.18f else 0.07f),
+              bloomColor.copy(alpha = if (ny2027) { if (isDark) 0.11f else 0.04f } else { if (isDark) 0.28f else 0.10f }),
+              bloomColor.copy(alpha = if (ny2027) { if (isDark) 0.04f else 0.01f } else { if (isDark) 0.09f else 0.03f }),
               Color.Transparent
             ),
-            center = Offset(size.width * 0.18f, bandH * 0.12f),
-            radius = size.width * 0.85f
-          )
-        } else null
-        val topRightBloom = if (hasTint) {
-          Brush.radialGradient(
-            colors = listOf(
-              secondaryGlow.copy(alpha = if (isDark) 0.34f else 0.14f),
-              secondaryGlow.copy(alpha = if (isDark) 0.12f else 0.05f),
-              Color.Transparent
-            ),
-            center = Offset(size.width * 0.82f, bandH * 0.16f),
-            radius = size.width * 0.80f
-          )
-        } else null
-        val topFade = if (hasTint && isDark) {
-          Brush.verticalGradient(
-            colors = listOf(
-              Color.Transparent,
-              bg.copy(alpha = 0.55f),
-              bg
-            ),
-            startY = 0f,
-            endY = bandH
+            center = Offset(size.width * 0.50f, -bandH * 0.05f),
+            radius = maxOf(size.width * 0.62f, 320f)
           )
         } else null
         onDrawBehind {
-          if (topLeftBloom != null) drawRect(brush = topLeftBloom, size = Size(size.width, bandH))
-          if (topRightBloom != null) drawRect(brush = topRightBloom, size = Size(size.width, bandH))
-          if (topFade != null) drawRect(brush = topFade, size = Size(size.width, bandH))
+          if (topBloom != null) {
+            drawRect(brush = topBloom, size = Size(size.width, bandH))
+          }
         }
       }
   ) {
+    if (ny2027) {
+      echo.music.iad1tya.ui.component.StarlightDustLayer(isDark = isDark)
+    }
     content()
   }
 }

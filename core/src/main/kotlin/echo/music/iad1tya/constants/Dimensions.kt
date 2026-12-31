@@ -17,9 +17,9 @@ val FloatingToolbarHorizontalPadding = 16.dp
 val FloatingToolbarBottomPadding = 12.dp
 val NavigationBarHeight = FloatingToolbarHeight
 val SlimNavBarHeight = 64.dp
-val MiniPlayerHeight = 64.dp
+val MiniPlayerHeight = 66.dp
 val MinMiniPlayerHeight = 16.dp
-val MiniPlayerBottomSpacing = 8.dp
+val MiniPlayerBottomSpacing = 12.dp
 val QueuePeekHeight = 64.dp
 val AppBarHeight = 64.dp
 

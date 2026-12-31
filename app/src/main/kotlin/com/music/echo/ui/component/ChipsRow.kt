@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,32 +75,37 @@ fun <E> ChipsRow(
 
     chips.forEach { (value, label) ->
       val isSelected = currentValue == value
+      val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+      val ny2027 = LocalNewYear2027Effects.current
+      val chipBg = if (isSelected) MaterialTheme.colorScheme.primary else containerColor
+      val chipLabel = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+      val chipBorderColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary
+        ny2027 && isDark -> NewYear2027Tokens.Champagne.copy(alpha = 0.18f)
+        else -> MaterialTheme.colorScheme.outlineVariant
+      }
 
       FilterChip(
         label = {
           Text(
             text = label,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             fontSize = 13.sp,
           )
         },
         selected = isSelected,
         colors =
           FilterChipDefaults.filterChipColors(
-            containerColor = containerColor,
-            labelColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = chipBg,
+            labelColor = chipLabel,
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
             selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
           ),
         onClick = { onValueUpdate(value) },
         leadingIcon = null,
-        shape = RoundedCornerShape(4.dp),
-        border =
-          BorderStroke(
-            1.dp,
-            if (isSelected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-          ),
+        shape = androidx.compose.foundation.shape.CircleShape,
+        border = BorderStroke(1.dp, chipBorderColor),
         modifier =
           Modifier.animateContentSize(
             animationSpec = tween(durationMillis = 150)

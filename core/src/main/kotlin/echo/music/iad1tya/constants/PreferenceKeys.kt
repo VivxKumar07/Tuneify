@@ -908,3 +908,5 @@ val DislikedSongsKey =
   androidx.datastore.preferences.core.stringSetPreferencesKey("dislikedSongs")
 val LanSyncEnabledKey = booleanPreferencesKey("lanSyncEnabled")
 val ShowBestPartKey = booleanPreferencesKey("show_best_part")
+val NewYear2027EffectsKey = booleanPreferencesKey("newYear2027Effects")
+val NewYear2027WishShownKey = booleanPreferencesKey("newYear2027WishShown")

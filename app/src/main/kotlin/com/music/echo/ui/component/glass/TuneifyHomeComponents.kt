@@ -41,9 +41,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import echo.music.iad1tya.ui.component.GoldCtaButton
+import echo.music.iad1tya.ui.component.LocalNewYear2027Actions
+import echo.music.iad1tya.ui.component.LocalNewYear2027Effects
+import echo.music.iad1tya.ui.component.NewYear2027FoilBadge
+import echo.music.iad1tya.ui.component.NewYear2027Tokens
+import echo.music.iad1tya.ui.component.NewYear2027TopPill
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -81,6 +100,10 @@ fun TuneifyHeaderRow(
   modifier: Modifier = Modifier,
   accentColor: Color = TuneifyGlassTokens.VoltLime
 ) {
+  val ny2027 = LocalNewYear2027Effects.current
+  val ny2027Actions = LocalNewYear2027Actions.current
+  val onSurface = MaterialTheme.colorScheme.onSurface
+
   Row(
     modifier = modifier
       .fillMaxWidth()
@@ -88,44 +111,41 @@ fun TuneifyHeaderRow(
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
   ) {
-    // Logo with waveform symbol
-    TuneifyWaveformLogo(accentColor = accentColor)
+    // Clean original Tuneify logo — never place balloons or badges beside the logo
+    TuneifyWaveformLogo(accentColor = accentColor, textColor = onSurface)
 
-    // Right action buttons: Notification + Settings + Profile
+    // Right action buttons: Notification + Settings + Profile + compact ★ 2027 pill far right
     Row(
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
-      // Notification Button
       GlassButton(
         onClick = onNotificationClick,
-        size = 40.dp
+        size = 38.dp
       ) {
         Icon(
           painter = painterResource(R.drawable.notification),
           contentDescription = "Notifications",
-          tint = TuneifyGlassTokens.TextPrimary,
-          modifier = Modifier.size(20.dp)
+          tint = onSurface,
+          modifier = Modifier.size(19.dp)
         )
       }
 
-      // Settings Gear Button
       GlassButton(
         onClick = onSettingsClick,
-        size = 40.dp
+        size = 38.dp
       ) {
         Icon(
           painter = painterResource(R.drawable.settings),
           contentDescription = "Settings",
-          tint = TuneifyGlassTokens.TextPrimary,
-          modifier = Modifier.size(20.dp)
+          tint = onSurface,
+          modifier = Modifier.size(19.dp)
         )
       }
 
-      // Profile Avatar Button (frosted glass matching Notification and Settings buttons)
       GlassButton(
         onClick = onProfileClick,
-        size = 40.dp
+        size = 38.dp
       ) {
         if (!accountImageUrl.isNullOrBlank()) {
           AsyncImage(
@@ -140,10 +160,16 @@ fun TuneifyHeaderRow(
           Icon(
             painter = painterResource(R.drawable.account),
             contentDescription = "Profile",
-            tint = TuneifyGlassTokens.TextPrimary,
-            modifier = Modifier.size(20.dp)
+            tint = onSurface,
+            modifier = Modifier.size(19.dp)
           )
         }
+      }
+
+      if (ny2027) {
+        NewYear2027TopPill(
+          onClick = { ny2027Actions.openWish() }
+        )
       }
     }
   }
@@ -172,7 +198,7 @@ fun TuneifyGreeting(
         fontWeight = FontWeight.Normal,
         letterSpacing = (-0.2).sp
       ),
-      color = TuneifyGlassTokens.TextSecondary
+      color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Text(
       text = userName,
@@ -181,7 +207,7 @@ fun TuneifyGreeting(
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = (-0.5).sp
       ),
-      color = TuneifyGlassTokens.TextPrimary
+      color = MaterialTheme.colorScheme.onSurface
     )
   }
 }
@@ -230,21 +256,22 @@ fun HeroSpotlightCarousel(
     }
   }
 
-  // Editorial Charcoal Liquid Glass hero card (zero bobbing, zero white glow)
-  val shape = remember { RoundedCornerShape(16.dp) }
+  val shape = remember { RoundedCornerShape(20.dp) }
+  val ny2027 = LocalNewYear2027Effects.current
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val borderColor = if (ny2027) NewYear2027Tokens.Champagne.copy(alpha = 0.50f) else Color(0x26FFFFFF)
+  val scrimBottom = if (ny2027) Color(0xF00B0905) else Color(0xEB0A0B0E)
 
   Box(
     modifier = modifier
       .fillMaxWidth()
-      .height(192.dp)
+      .height(198.dp)
       .padding(horizontal = 16.dp, vertical = 4.dp)
       .clip(shape)
-      .background(Color(0xFF0E0E10), shape)
+      .background(if (ny2027) NewYear2027Tokens.DarkCardGlass else Color(0xFF0E0E10), shape)
       .border(
         width = 1.dp,
-        brush = Brush.verticalGradient(
-          listOf(Color(0x26FFFFFF), Color(0x0AFFFFFF))
-        ),
+        color = borderColor,
         shape = shape
       )
   ) {
@@ -275,20 +302,17 @@ fun HeroSpotlightCarousel(
           modifier = Modifier.fillMaxSize()
         )
 
-        // Clean pure-black horizontal scrim for effortless text readability
+        // Warm espresso bottom scrim (#0B0905 @ 94%) for crisp text readability
         Box(
           modifier = Modifier
             .fillMaxSize()
             .background(
-              Brush.horizontalGradient(
+              Brush.verticalGradient(
                 colors = listOf(
-                  Color(0xE8000000),
-                  Color(0xA6000000),
-                  Color(0x33000000),
-                  Color.Transparent
-                ),
-                startX = 0f,
-                endX = 520f
+                  Color.Transparent,
+                  scrimBottom.copy(alpha = 0.42f),
+                  scrimBottom
+                )
               )
             )
         )
@@ -297,44 +321,44 @@ fun HeroSpotlightCarousel(
           modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp, vertical = 18.dp),
-          verticalAlignment = Alignment.CenterVertically,
+          verticalAlignment = Alignment.Bottom,
           horizontalArrangement = Arrangement.SpaceBetween
         ) {
           Column(
-            modifier = Modifier.weight(1f).padding(end = 12.dp),
+            modifier = Modifier.weight(1f).padding(end = 12.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.Center
           ) {
             Text(
               text = currentItem.title,
-              color = Color.White,
-              fontSize = 20.sp,
-              fontWeight = FontWeight.SemiBold,
+              color = NewYear2027Tokens.Ivory,
+              fontSize = 19.sp,
+              fontWeight = FontWeight.Bold,
               letterSpacing = (-0.3).sp,
-              lineHeight = 25.sp,
+              lineHeight = 24.sp,
               maxLines = 2,
               overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
               text = currentItem.subtitle,
-              color = Color(0xFF8E8E93),
-              fontSize = 13.sp,
+              color = NewYear2027Tokens.Ivory.copy(alpha = 0.76f),
+              fontSize = 12.5.sp,
               fontWeight = FontWeight.Normal,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
           }
 
-          // Crisp monochrome white circular play button (zero glowing halo)
           Box(
             modifier = Modifier
-              .size(48.dp)
+              .padding(bottom = 10.dp)
+              .size(46.dp)
               .graphicsLayer {
                 scaleX = playScale
                 scaleY = playScale
               }
               .clip(CircleShape)
-              .background(Color.White)
+              .background(if (ny2027) NewYear2027Tokens.StarburstIvory else Color.White)
               .clickable(interactionSource = playInteraction, indication = null) {
                 onPlayClick(currentItem)
               },
@@ -343,19 +367,19 @@ fun HeroSpotlightCarousel(
             Icon(
               painter = painterResource(R.drawable.play),
               contentDescription = "Play",
-              tint = Color.Black,
-              modifier = Modifier.size(22.dp)
+              tint = if (ny2027) NewYear2027Tokens.OnGold else Color.Black,
+              modifier = Modifier.size(21.dp)
             )
           }
         }
       }
     }
 
-    // Minimal indicator pills at bottom center
+    // Glowing champagne-gold active indicator dot
     Row(
       modifier = Modifier
         .align(Alignment.BottomCenter)
-        .padding(bottom = 12.dp),
+        .padding(bottom = 10.dp),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
@@ -366,13 +390,29 @@ fun HeroSpotlightCarousel(
           animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
           label = "heroDotWidth_$idx"
         )
+        val dotColor = if (isIndicatorActive) {
+          if (ny2027) NewYear2027Tokens.Champagne else Color.White
+        } else {
+          if (isDark) Color(0x55FFF3C8) else Color(0x55FFFFFF)
+        }
 
         Box(
           modifier = Modifier
             .width(indicatorWidth)
             .height(4.dp)
+            .then(
+              if (isIndicatorActive && ny2027) {
+                Modifier.shadow(
+                  elevation = 8.dp,
+                  shape = CircleShape,
+                  clip = false,
+                  ambientColor = NewYear2027Tokens.Champagne.copy(alpha = 0.85f),
+                  spotColor = NewYear2027Tokens.Champagne.copy(alpha = 0.85f),
+                )
+              } else Modifier
+            )
             .clip(CircleShape)
-            .background(if (isIndicatorActive) Color.White else Color(0x4DFFFFFF))
+            .background(dotColor)
             .clickable {
               coroutineScope.launch {
                 pagerState.animateScrollToPage(idx)
@@ -1457,139 +1497,388 @@ fun TuneifyHomeLoadingShimmer(
 }
 
 /**
- * Celebratory rectangular frosted glass banner for Tuneify's 2026 Wrap-Up.
+ * New Year 2027 Hero Banner matching Tuneify Desktop v1.3.1:
+ * Warm #14110B glass card (20dp radius, 1dp gold rim, gentle corner radial glow),
+ * ny2027_foil badge, "HAPPY NEW YEAR 2027" eyebrow, "Soundtrack Your 2027" title,
+ * gold gradient CTA "Explore 2027 Picks", and outlined espresso pills for
+ * "Spotify Import" & "Listening Stats".
  */
 @Composable
-fun TuneifyWrappedBannerCard(
-  onClick: () -> Unit,
+fun NewYear2027HeroBanner(
+  onExplorePicksClick: () -> Unit,
+  onSpotifyImportClick: () -> Unit,
+  onStatsClick: () -> Unit,
   modifier: Modifier = Modifier,
-  accentColor: Color = LocalDynamicAccentColor.current
 ) {
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
   val shape = RoundedCornerShape(20.dp)
-  val interactionSource = remember { MutableInteractionSource() }
-  val isPressed by interactionSource.collectIsPressedAsState()
-  val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.975f else 1f,
-    animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
-    label = "wrappedBannerScale"
-  )
-  val isNeutral = accentColor == Color.White || accentColor == Color.Unspecified ||
-    (kotlin.math.abs(accentColor.red - accentColor.green) < 0.04f &&
-      kotlin.math.abs(accentColor.green - accentColor.blue) < 0.04f)
-  val glowTint = if (isNeutral) Color(0xFF7B61FF) else accentColor
+  val cardBg = if (isDark) NewYear2027Tokens.DarkCardGlass.copy(alpha = 0.94f)
+               else MaterialTheme.colorScheme.surfaceContainerLow
+  val cardRim = if (isDark) NewYear2027Tokens.Champagne.copy(alpha = 0.30f)
+                else MaterialTheme.colorScheme.outline
+  val eyebrowColor = if (isDark) NewYear2027Tokens.Champagne else MaterialTheme.colorScheme.primary
+  val titleColor = if (isDark) NewYear2027Tokens.Starlight else MaterialTheme.colorScheme.onSurface
+  val subColor = MaterialTheme.colorScheme.onSurfaceVariant
 
   Box(
     modifier = modifier
       .fillMaxWidth()
       .padding(horizontal = 16.dp)
-      .graphicsLayer { scaleX = scale; scaleY = scale }
+      .shadow(
+        elevation = if (isDark) 16.dp else 4.dp,
+        shape = shape,
+        clip = false,
+        ambientColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.12f),
+        spotColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.12f),
+      )
+      .clip(shape)
+      .background(cardBg, shape)
+      .drawBehind {
+        if (isDark) {
+          drawRect(
+            brush = Brush.radialGradient(
+              colors = listOf(NewYear2027Tokens.Champagne.copy(alpha = 0.16f), Color.Transparent),
+              center = Offset(size.width * 0.14f, size.height * 0.28f),
+              radius = maxOf(size.width * 0.45f, 180f),
+            )
+          )
+          drawRect(
+            brush = Brush.radialGradient(
+              colors = listOf(NewYear2027Tokens.WarmGold.copy(alpha = 0.10f), Color.Transparent),
+              center = Offset(size.width * 0.90f, size.height * 0.62f),
+              radius = maxOf(size.width * 0.36f, 150f),
+            )
+          )
+        }
+      }
+      .border(1.dp, cardRim, shape)
+      .padding(horizontal = 18.dp, vertical = 16.dp),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth(),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        NewYear2027FoilBadge(height = 48.dp)
+
+        Column(
+          modifier = Modifier.weight(1f),
+          verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.AutoAwesome,
+              contentDescription = null,
+              tint = eyebrowColor,
+              modifier = Modifier.size(12.dp),
+            )
+            Text(
+              text = "HAPPY NEW YEAR 2027",
+              color = eyebrowColor,
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 1.2.sp,
+              maxLines = 1,
+            )
+          }
+          Text(
+            text = "Soundtrack Your 2027",
+            color = titleColor,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.3).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text = "Curated 2027 picks, Automix, lossless add-ons & synced playlists.",
+            color = subColor,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        GoldCtaButton(
+          text = "Explore 2027 Picks",
+          onClick = onExplorePicksClick,
+          height = 38.dp,
+          horizontalPadding = 14.dp,
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Rounded.AutoAwesome,
+              contentDescription = null,
+              tint = NewYear2027Tokens.OnGold,
+              modifier = Modifier.size(15.dp),
+            )
+          },
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        OutlinedEspressoPill(
+          text = "Spotify Import",
+          icon = Icons.Rounded.MusicNote,
+          onClick = onSpotifyImportClick,
+          modifier = Modifier.weight(1f),
+        )
+        OutlinedEspressoPill(
+          text = "Listening Stats",
+          icon = Icons.Rounded.History,
+          onClick = onStatsClick,
+          modifier = Modifier.weight(1f),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun OutlinedEspressoPill(
+  text: String,
+  icon: ImageVector,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val bg = if (isDark) NewYear2027Tokens.Starlight.copy(alpha = 0.06f)
+           else MaterialTheme.colorScheme.surfaceContainerHigh
+  val rim = if (isDark) NewYear2027Tokens.Starlight.copy(alpha = 0.18f)
+            else MaterialTheme.colorScheme.outline
+
+  Box(
+    modifier = modifier
+      .height(36.dp)
+      .clip(CircleShape)
+      .background(bg, CircleShape)
+      .border(1.dp, rim, CircleShape)
+      .clickable(onClick = onClick)
+      .padding(horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(14.dp),
+      )
+      Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+  }
+}
+
+private data class MoodCardSpec(
+  val title: String,
+  val eyebrow: String,
+  val query: String,
+  val icon: ImageVector,
+  val darkStart: Color,
+  val darkEnd: Color,
+  val accent: Color,
+)
+
+private val NewYear2027MoodSpecs = listOf(
+  MoodCardSpec("Feel good", "UPBEAT", "Feel good", Icons.Rounded.AutoAwesome, Color(0xFF3A250C), Color(0xFF1A1208), Color(0xFFF5C542)),
+  MoodCardSpec("Romance", "VELVET", "Romance", Icons.Rounded.Favorite, Color(0xFF3A1220), Color(0xFF180A10), Color(0xFFFF7597)),
+  MoodCardSpec("Relax", "CALM", "Relax", Icons.Rounded.Headphones, Color(0xFF0E2924), Color(0xFF091513), Color(0xFF4FD1B8)),
+  MoodCardSpec("Party", "NIGHTLIFE", "Party", Icons.Rounded.MusicNote, Color(0xFF2B1740), Color(0xFF130B1D), Color(0xFFC084FC)),
+  MoodCardSpec("Energize", "BOOST", "Energize", Icons.Rounded.TrendingUp, Color(0xFF3D1E0E), Color(0xFF1A0D07), Color(0xFFFF9F43)),
+  MoodCardSpec("Workout", "SWEAT", "Workout", Icons.Rounded.FitnessCenter, Color(0xFF11263B), Color(0xFF08131E), Color(0xFF60A5FA)),
+)
+
+/**
+ * 6 vibrant Flixora-inspired gradient "Browse by Mood" cards matching Desktop v1.3.1.
+ */
+@Composable
+fun BrowseByMoodCards(
+  onMoodClick: (String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val ny2027 = LocalNewYear2027Effects.current
+
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 16.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(7.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.padding(horizontal = 4.dp),
+    ) {
+      if (ny2027) {
+        Box(
+          modifier = Modifier
+            .size(width = 3.dp, height = 14.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+        )
+      }
+      Text(
+        text = "Browse by mood",
+        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.2.sp,
+      )
+    }
+
+    val rows = remember { NewYear2027MoodSpecs.chunked(2) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      rows.forEach { pair ->
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          pair.forEach { spec ->
+            MoodGradientCard(
+              spec = spec,
+              isDark = isDark,
+              onClick = { onMoodClick(spec.query) },
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MoodGradientCard(
+  spec: MoodCardSpec,
+  isDark: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(16.dp)
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (isPressed) 0.96f else 1f,
+    animationSpec = spring(dampingRatio = 0.8f, stiffness = 500f),
+    label = "moodScale_${spec.title}",
+  )
+
+  val c1 = if (isDark) spec.darkStart else androidx.compose.ui.graphics.lerp(spec.accent, Color.White, 0.80f)
+  val c2 = if (isDark) spec.darkEnd else androidx.compose.ui.graphics.lerp(spec.accent, NewYear2027Tokens.LightSurface, 0.92f)
+  val rimColor = if (isPressed) spec.accent.copy(alpha = 0.62f) else spec.accent.copy(alpha = 0.26f)
+  val titleTint = if (isDark) NewYear2027Tokens.Ivory else MaterialTheme.colorScheme.onSurface
+
+  Box(
+    modifier = modifier
+      .height(78.dp)
+      .graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+      }
       .clip(shape)
       .background(
         brush = Brush.linearGradient(
-          colors = listOf(
-            glowTint.copy(alpha = 0.34f),
-            Color(0xFF14141A),
-            Color(0xFF0E0E12)
-          )
+          colors = listOf(c1, c2),
+          start = Offset.Zero,
+          end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
         ),
-        shape = shape
+        shape = shape,
       )
-      .border(
-        width = 1.dp,
-        brush = Brush.linearGradient(
-          listOf(
-            glowTint.copy(alpha = 0.55f),
-            Color(0x1EFFFFFF),
-            Color(0x10FFFFFF)
-          )
-        ),
-        shape = shape
-      )
+      .drawBehind {
+        drawCircle(
+          brush = Brush.radialGradient(
+            colors = listOf(spec.accent.copy(alpha = 0.22f), Color.Transparent),
+            center = Offset(size.width * 0.90f, size.height * 0.14f),
+            radius = maxOf(size.width * 0.58f, 90f),
+          ),
+          center = Offset(size.width * 0.90f, size.height * 0.14f),
+          radius = maxOf(size.width * 0.58f, 90f),
+        )
+      }
+      .border(1.dp, rimColor, shape)
       .clickable(
         interactionSource = interactionSource,
         indication = null,
-        onClick = onClick
+        onClick = onClick,
       )
-      .padding(horizontal = 16.dp, vertical = 14.dp)
+      .padding(horizontal = 13.dp, vertical = 11.dp),
   ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(14.dp)
+    Column(
+      modifier = Modifier.fillMaxSize(),
+      verticalArrangement = Arrangement.SpaceBetween,
     ) {
-      Box(
-        modifier = Modifier
-          .size(60.dp)
-          .clip(RoundedCornerShape(16.dp))
-          .background(
-            Brush.radialGradient(
-              listOf(
-                glowTint.copy(alpha = 0.38f),
-                Color(0xFF18181F)
-              )
-            )
-          )
-          .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(16.dp)),
-        contentAlignment = Alignment.Center
-      ) {
-        androidx.compose.foundation.Image(
-          painter = painterResource(R.drawable.tunei_wrap2026_0),
-          contentDescription = "Tuneify 2026 Wrap-Up",
-          modifier = Modifier.size(48.dp),
-          contentScale = ContentScale.Fit
-        )
-      }
-
-      Column(
-        modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         Box(
           modifier = Modifier
-            .clip(CircleShape)
-            .background(glowTint.copy(alpha = 0.22f))
-            .border(0.6.dp, glowTint.copy(alpha = 0.45f), CircleShape)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .size(24.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(spec.accent.copy(alpha = 0.22f))
+            .border(1.dp, spec.accent.copy(alpha = 0.36f), RoundedCornerShape(8.dp)),
+          contentAlignment = Alignment.Center,
         ) {
-          Text(
-            text = "2026 WRAPPED",
-            color = Color.White,
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            maxLines = 1
+          Icon(
+            imageVector = spec.icon,
+            contentDescription = null,
+            tint = spec.accent,
+            modifier = Modifier.size(13.dp),
           )
         }
-        Text(
-          text = "Your Year in Music",
-          color = Color.White,
-          fontFamily = echo.music.iad1tya.ui.theme.AlataFontFamily,
-          fontSize = 18.sp,
-          letterSpacing = (-0.3).sp,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
-        Text(
-          text = "Top tracks, artists & listening vibe",
-          color = Color(0xFFB4B4BC),
-          fontSize = 12.sp,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
+        Icon(
+          imageVector = Icons.Rounded.ChevronRight,
+          contentDescription = null,
+          tint = spec.accent.copy(alpha = 0.78f),
+          modifier = Modifier.size(16.dp),
         )
       }
 
-      Box(
-        modifier = Modifier
-          .size(36.dp)
-          .clip(CircleShape)
-          .background(Color.White),
-        contentAlignment = Alignment.Center
-      ) {
-        Icon(
-          painter = painterResource(R.drawable.chevron_right_px),
-          contentDescription = "Open 2026 Wrap-Up",
-          tint = Color(0xFF0A0A0D),
-          modifier = Modifier.size(18.dp)
+      Column {
+        Text(
+          text = spec.eyebrow,
+          color = spec.accent.copy(alpha = 0.92f),
+          fontSize = 9.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 1.0.sp,
+          maxLines = 1,
+        )
+        Text(
+          text = spec.title,
+          color = titleTint,
+          fontSize = 14.sp,
+          fontWeight = FontWeight.Bold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }

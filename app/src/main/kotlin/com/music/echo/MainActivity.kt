@@ -164,6 +164,8 @@ import echo.music.iad1tya.constants.ListenTogetherInTopBarKey
 import echo.music.iad1tya.constants.ListenTogetherUsernameKey
 import echo.music.iad1tya.constants.MiniPlayerBottomSpacing
 import echo.music.iad1tya.constants.MiniPlayerHeight
+import echo.music.iad1tya.constants.NewYear2027EffectsKey
+import echo.music.iad1tya.constants.NewYear2027WishShownKey
 import echo.music.iad1tya.constants.NavigationBarAnimationSpec
 import echo.music.iad1tya.constants.NavigationBarHeight
 import echo.music.iad1tya.constants.PauseListenHistoryKey
@@ -788,10 +790,32 @@ class MainActivity : ComponentActivity() {
       }
     }
 
+    val (newYear2027Effects) = rememberPreference(NewYear2027EffectsKey, defaultValue = true)
+    val (newYear2027WishShown, setNewYear2027WishShown) = rememberPreference(NewYear2027WishShownKey, defaultValue = false)
+    var showNewYear2027Wish by rememberSaveable { mutableStateOf(false) }
+    var showIntroAnimation by rememberSaveable { mutableStateOf(true) }
+    var wishInitDone by rememberSaveable { mutableStateOf(false) }
+
+    val triggerWishIfNeeded: () -> Unit = {
+      if (!wishInitDone) {
+        wishInitDone = true
+        if (!newYear2027WishShown) {
+          setNewYear2027WishShown(true)
+          showNewYear2027Wish = true
+          echo.music.iad1tya.ui.component.sendNewYear2027Notification(this@MainActivity)
+        }
+      }
+    }
+
+    val effectiveAccentColor =
+      if (newYear2027Effects) echo.music.iad1tya.ui.component.NewYear2027Tokens.Champagne
+      else themeColor.takeIf { it != Color.Unspecified } ?: TuneifyGlassTokens.VoltLime
+
     echomusicTheme(
       darkTheme = useDarkTheme,
       pureBlack = pureBlack,
       themeColor = themeColor,
+      ny2027Effects = newYear2027Effects,
     ) {
       val hapticHelper = rememberHapticHelper()
 
@@ -1293,9 +1317,22 @@ class MainActivity : ComponentActivity() {
           LocalShimmerTheme provides getShimmerTheme(),
           LocalSyncUtils provides syncUtils,
           LocalListenTogetherManager provides listenTogetherManager,
-          LocalDynamicAccentColor provides (themeColor.takeIf { it != Color.Unspecified } ?: TuneifyGlassTokens.VoltLime),
+          LocalDynamicAccentColor provides effectiveAccentColor,
           echo.music.iad1tya.ui.component.glass.LocalAmbientAlbumColor provides ambientAlbumColor,
           LocalTuneiAnchorState provides remember { TuneiAnchorState() },
+          echo.music.iad1tya.ui.component.LocalNewYear2027Effects provides newYear2027Effects,
+          echo.music.iad1tya.ui.component.LocalIntroActive provides showIntroAnimation,
+          echo.music.iad1tya.ui.component.LocalNewYear2027Actions provides remember {
+            echo.music.iad1tya.ui.component.NewYear2027Actions(
+              openWish = { showNewYear2027Wish = true },
+              replayIntroAndWish = {
+                setNewYear2027WishShown(false)
+                wishInitDone = false
+                showNewYear2027Wish = false
+                showIntroAnimation = true
+              },
+            )
+          },
         ) {
           Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -1400,7 +1437,7 @@ class MainActivity : ComponentActivity() {
                     pureBlack = pureBlack,
                     accountImageUrl = accountImageUrl,
                     isProfileActive = showSettingDialoge,
-                    accentColor = (themeColor.takeIf { it != Color.Unspecified } ?: TuneifyGlassTokens.VoltLime),
+                    accentColor = effectiveAccentColor,
                     modifier =
                       Modifier.align(Alignment.BottomCenter)
                         .padding(bottom = bottomInset + 8.dp)
@@ -1754,10 +1791,18 @@ class MainActivity : ComponentActivity() {
             )
           }
 
-          var showIntroAnimation by rememberSaveable { mutableStateOf(true) }
+          if (showNewYear2027Wish && !showIntroAnimation) {
+            echo.music.iad1tya.ui.component.NewYear2027WishDialog(
+              onDismiss = { showNewYear2027Wish = false }
+            )
+          }
+
           if (showIntroAnimation) {
             echo.music.iad1tya.ui.component.TuneifyIntroOverlay(
-              onFinished = { showIntroAnimation = false }
+              onFinished = {
+                showIntroAnimation = false
+                triggerWishIfNeeded()
+              }
             )
           }
         }

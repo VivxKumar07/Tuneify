@@ -53,17 +53,17 @@ jobs:
           echo "Using existing keystore.jks"
         fi
 
-    - name: Build Universal FOSS Release APK
+    - name: Build arm64-v8a FOSS Release APK
       env:
         KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'tuneify' }}
         KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'tuneify123' }}
         STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'tuneify123' }}
       run: |
         chmod +x gradlew
-        ./gradlew :app:assembleUniversalFossRelease --no-daemon --console=plain
+        ./gradlew :app:assembleArm64FossRelease --no-daemon --console=plain
 
-    - name: Upload Universal Release APK
+    - name: Upload arm64-v8a Release APK
       uses: actions/upload-artifact@v4
       with:
-        name: Tuneify-Universal-Foss-Release-APK
-        path: app/build/outputs/apk/universalFoss/release/*.apk
+        name: Tuneify-arm64-v8a-Foss-Release-APK
+        path: app/build/outputs/apk/arm64Foss/release/*.apk

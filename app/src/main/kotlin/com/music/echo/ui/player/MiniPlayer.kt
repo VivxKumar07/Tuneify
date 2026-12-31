@@ -14,11 +14,16 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.luminance
+import echo.music.iad1tya.constants.ShowCodecOnPlayerKey
+import echo.music.iad1tya.ui.component.LocalNewYear2027Effects
+import echo.music.iad1tya.ui.component.NewYear2027Tokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -349,57 +354,84 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
       (600 / (1f + kotlin.math.exp(-(-11.44748 * swipeSensitivity + 9.04945)))).roundToInt()
     }
 
+  val ny2027 = LocalNewYear2027Effects.current
+  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val showCodecOnPlayer by rememberPreference(ShowCodecOnPlayerKey, defaultValue = true)
+  val isAutomixing by playerConnection.isAutomixing.collectAsState()
+  val database = LocalDatabase.current
+  val currentFormat by database.format(mediaMetadata?.id).collectAsState(initial = null)
+  val codecLabel = remember(isAutomixing, currentFormat, showCodecOnPlayer) {
+    when {
+      isAutomixing -> "Mixing"
+      !showCodecOnPlayer -> null
+      currentFormat == null -> null
+      else -> {
+        val mime = currentFormat?.mimeType.orEmpty().lowercase()
+        when {
+          mime.contains("flac") -> "FLAC"
+          mime.contains("opus") -> "OPUS"
+          mime.contains("mp4a") || mime.contains("aac") -> "AAC"
+          mime.contains("mpeg") || mime.contains("mp3") -> "MP3"
+          mime.contains("webm") -> "WEBM"
+          else -> currentFormat?.codecs?.uppercase()?.take(6)?.ifBlank { null }
+        }
+      }
+    }
+  }
+
   val (gradientColors, onGradientColorsChange) =
     remember { mutableStateOf<List<Color>>(emptyList()) }
 
-  MiniPlayerColorExtractor(
-    mediaMetadata = mediaMetadata,
-    miniPlayerBackground = miniPlayerBackground,
-    onGradientColorsChange = onGradientColorsChange
-  )
+  // Extract a single restrained artwork accent for the left-side dock glow
+  val ambientAlbumColor = echo.music.iad1tya.ui.component.glass.LocalAmbientAlbumColor.current
+  if (!ny2027) {
+    MiniPlayerColorExtractor(
+      mediaMetadata = mediaMetadata,
+      miniPlayerBackground = miniPlayerBackground,
+      onGradientColorsChange = onGradientColorsChange
+    )
+  }
 
-  val isDynamicBackground = miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
-  val backgroundColor =
-    if (useGlass) {
-      Color.Transparent
-    } else if (pureBlack && useDarkTheme) {
-      Color.Black
-    } else {
-      MaterialTheme.colorScheme.surfaceContainerHigh
-    }
+  val dockShape = RoundedCornerShape(22.dp)
+  val dockBg = when {
+    ny2027 && isDark -> if (pureBlack) Color(0xF00A0907) else NewYear2027Tokens.DarkCardGlass.copy(alpha = 0.93f)
+    !isDark -> Color.White.copy(alpha = 0.95f)
+    pureBlack -> Color.Black.copy(alpha = 0.92f)
+    else -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)
+  }
+  val dockRimBrush = when {
+    ny2027 && isDark -> NewYear2027Tokens.darkRimBrush(topAlpha = 0.36f, midAlpha = 0.08f, bottomAlpha = 0.20f)
+    !isDark -> NewYear2027Tokens.lightRimBrush()
+    else -> Brush.verticalGradient(
+      listOf(Color(0x38FFFFFF), Color(0x10FFFFFF), Color(0x1FFFFFFF))
+    )
+  }
 
-  val primaryColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor
-    else if (isDynamicBackground && !useGlass) androidx.compose.ui.graphics.Color.White
-    else MaterialTheme.colorScheme.primary
-  val onPrimaryColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor
-    else if (isDynamicBackground && !useGlass) androidx.compose.ui.graphics.Color.Black
-    else MaterialTheme.colorScheme.onPrimary
-  val outlineColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor.copy(alpha = 0.5f)
-    else if (isDynamicBackground && !useGlass)
-      androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f)
-    else androidx.compose.material3.MaterialTheme.colorScheme.outline
-  val onSurfaceColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor
-    else if (isDynamicBackground && !useGlass) androidx.compose.ui.graphics.Color.White
-    else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+  val primaryColor = when {
+    ny2027 && isDark -> NewYear2027Tokens.StarburstIvory
+    ny2027 && !isDark -> NewYear2027Tokens.OnGold
+    useGlass && glassConfig.textColor != Color.Unspecified -> glassConfig.textColor
+    else -> MaterialTheme.colorScheme.primary
+  }
+  val onPrimaryColor = when {
+    ny2027 && isDark -> NewYear2027Tokens.OnGold
+    ny2027 && !isDark -> Color.White
+    useGlass && glassConfig.textColor != Color.Unspecified -> glassConfig.textColor
+    else -> MaterialTheme.colorScheme.onPrimary
+  }
+  val onSurfaceColor = MaterialTheme.colorScheme.onSurface
   val errorColor = MaterialTheme.colorScheme.error
+  val leftGlowColor = if (ambientAlbumColor != Color.Unspecified) ambientAlbumColor else NewYear2027Tokens.Champagne
 
   Box(
     modifier =
       modifier
         .fillMaxWidth()
         .wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = 340.dp)
+        .widthIn(max = if (isTabletLandscape) 560.dp else 440.dp)
         .height(MiniPlayerHeight)
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-        .padding(horizontal = 12.dp)
+        .padding(horizontal = 16.dp)
         .let { baseModifier ->
           if (swipeThumbnail) {
             baseModifier.pointerInput(Unit) {
@@ -460,73 +492,99 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
   ) {
     Box(
       modifier =
-        Modifier.then(
-            if (isTabletLandscape) Modifier.width(480.dp).align(Alignment.Center)
-            else Modifier.fillMaxWidth()
-          )
+        Modifier.fillMaxWidth()
           .height(MiniPlayerHeight)
           .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
-          .let { m ->
-            // Tuneify chrome: a floating tonal surface with a soft lift and a barely-there edge.
-            // The hard offset shadow and the bright 1.5dp outline were removed — at night they read
-            // as a black smear plus a bright frame around the player.
-            val shape = TuneifyTokens.ShapeSheet
-            m.shadow(
-                elevation = TuneifyTokens.ElevationHigh,
-                shape = shape,
-                clip = false,
-                ambientColor = androidx.compose.ui.graphics.Color.Black,
-                spotColor = androidx.compose.ui.graphics.Color.Black,
-              )
-              .clip(shape)
-              .background(bgTint)
-          }
+          .shadow(
+            elevation = if (isDark) 18.dp else 10.dp,
+            shape = dockShape,
+            clip = false,
+            ambientColor = if (isDark) Color(0x9E000000) else Color(0x1F1C160C),
+            spotColor = if (isDark) Color(0x88000000) else Color(0x1F1C160C),
+          )
+          .clip(dockShape)
+          .background(dockBg, dockShape)
+          .border(width = 1.dp, brush = dockRimBrush, shape = dockShape)
     ) {
-      MiniPlayerBackgroundLayer(
-        style = miniPlayerBackground,
-        mediaMetadata = mediaMetadata,
-        gradientColors = gradientColors
-      )
+      // Restrained single left-side ambient artwork glow (<= 16% alpha) — NO saturated multi-blob wash
+      if (ny2027) {
+        Box(
+          modifier = Modifier
+            .matchParentSize()
+            .drawBehind {
+              val glowAlpha = if (isDark) 0.16f else 0.08f
+              drawRect(
+                brush = Brush.radialGradient(
+                  colors = listOf(leftGlowColor.copy(alpha = glowAlpha), Color.Transparent),
+                  center = Offset(size.width * 0.09f, size.height * 0.50f),
+                  radius = size.width * 0.34f,
+                )
+              )
+              if (isDark) {
+                drawRect(
+                  brush = Brush.radialGradient(
+                    colors = listOf(NewYear2027Tokens.Champagne.copy(alpha = 0.07f), Color.Transparent),
+                    center = Offset(size.width * 0.50f, -size.height * 0.18f),
+                    radius = size.width * 0.42f,
+                  )
+                )
+              }
+            }
+        )
+      } else {
+        MiniPlayerBackgroundLayer(
+          style = miniPlayerBackground,
+          mediaMetadata = mediaMetadata,
+          gradientColors = gradientColors
+        )
+      }
 
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxSize().padding(start = 11.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
       ) {
-        NewMiniPlayerThumbnail(
-          progressState = progressState,
-          mediaMetadata = mediaMetadata,
-          primaryColor = primaryColor,
-          outlineColor = outlineColor,
-        )
+        // Rounded-square 44dp artwork (12dp radius, NO cramped overlay pill on thumbnail)
+        val thumbShape = RoundedCornerShape(12.dp)
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier
+            .size(44.dp)
+            .clip(thumbShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, thumbShape)
+        ) {
+          mediaMetadata?.let { metadata ->
+            AsyncImage(
+              model = ImageRequest.Builder(LocalContext.current).data(metadata.thumbnailUrl).build(),
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize()
+            )
+          }
+        }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
+        // Single-line bold title + single-line artist with compact inline codec / "Mixing" badge pill
         NewMiniPlayerSongInfo(
           mediaMetadata = mediaMetadata,
           onSurfaceColor = onSurfaceColor,
           errorColor = errorColor,
+          codecLabel = codecLabel,
+          isDark = isDark,
+          ny2027 = ny2027,
           modifier = Modifier.weight(1f)
         )
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
         if (isCasting) {
           Icon(
             painter = painterResource(R.drawable.cast_connected),
             contentDescription = "Casting to ${castDeviceName ?: "device"}",
-            tint = primaryColor,
-            modifier = Modifier.size(20.dp)
+            tint = if (ny2027 && isDark) NewYear2027Tokens.Champagne else primaryColor,
+            modifier = Modifier.size(18.dp)
           )
-          if (castDeviceName != null) {
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-              text = castDeviceName!!,
-              style = MaterialTheme.typography.labelSmall,
-              color = primaryColor,
-              maxLines = 1
-            )
-          }
-          Spacer(modifier = Modifier.width(8.dp))
+          Spacer(modifier = Modifier.width(6.dp))
         }
 
         MiniPlayerControls(
@@ -539,9 +597,70 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
           canSkipNext = canSkipNext,
           onSurfaceColor = onSurfaceColor,
           primaryColor = primaryColor,
-          onPrimaryColor = onPrimaryColor
+          onPrimaryColor = onPrimaryColor,
+          showPrevious = isTabletLandscape,
         )
+
+        if (isTabletLandscape) {
+          Spacer(modifier = Modifier.width(8.dp))
+          Box(
+            modifier = Modifier
+              .width(1.dp)
+              .height(22.dp)
+              .background(
+                if (isDark) NewYear2027Tokens.Starlight.copy(alpha = 0.14f)
+                else MaterialTheme.colorScheme.outlineVariant
+              )
+          )
+          Spacer(modifier = Modifier.width(4.dp))
+          IconButton(
+            onClick = { showAudioDeviceBottomSheet = true },
+            modifier = Modifier.size(32.dp)
+          ) {
+            Icon(
+              painter = painterResource(
+                if (isBluetoothConnected) R.drawable.headset else R.drawable.volume_up
+              ),
+              contentDescription = "Audio output",
+              tint = onSurfaceColor.copy(alpha = 0.8f),
+              modifier = Modifier.size(18.dp)
+            )
+          }
+        }
       }
+
+      // Sleek 2.5dp champagne-gold gradient playback progress bar clipped along bottom edge
+      Box(
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .fillMaxWidth()
+          .padding(horizontal = 10.dp)
+          .height(2.5.dp)
+          .clip(CircleShape)
+          .drawWithContent {
+            val trackColor = when {
+              ny2027 && isDark -> NewYear2027Tokens.Champagne.copy(alpha = 0.14f)
+              !isDark -> Color(0x1A1C160C)
+              else -> Color(0x1AFFFFFF)
+            }
+            drawRect(color = trackColor)
+            val frac = progressState.progress.coerceIn(0f, 1f)
+            if (frac > 0.002f) {
+              val w = (size.width * frac).coerceAtLeast(size.height)
+              if (ny2027 && isDark) {
+                drawRect(
+                  brush = NewYear2027Tokens.ProgressGoldBrush,
+                  size = Size(w, size.height),
+                )
+              } else {
+                drawRect(
+                  color = MaterialTheme.colorScheme.primary,
+                  size = Size(w, size.height),
+                )
+              }
+            }
+          }
+      )
     }
   }
 
@@ -616,6 +735,9 @@ private fun NewMiniPlayerSongInfo(
   mediaMetadata: MediaMetadata?,
   onSurfaceColor: Color,
   errorColor: Color,
+  codecLabel: String? = null,
+  isDark: Boolean = true,
+  ny2027: Boolean = true,
   modifier: Modifier = Modifier
 ) {
   val error by
@@ -627,27 +749,45 @@ private fun NewMiniPlayerSongInfo(
         text = metadata.title,
         color = onSurfaceColor,
         fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
           Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
       )
       Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         if (metadata.explicit) MIcon.Explicit()
         if (metadata.artists.any { it.name.isNotBlank() }) {
           Text(
             text = metadata.artists.joinToString { it.name },
-            color = onSurfaceColor.copy(alpha = 0.7f),
+            color = if (ny2027 && isDark) NewYear2027Tokens.SandGrey else onSurfaceColor.copy(alpha = 0.72f),
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier =
-              Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
+            modifier = Modifier
+              .weight(1f, fill = false)
+              .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
           )
+        }
+        if (!codecLabel.isNullOrBlank()) {
+          val badgeColor = if (ny2027 && isDark) NewYear2027Tokens.Champagne else MaterialTheme.colorScheme.primary
+          Box(
+            modifier = Modifier
+              .clip(RoundedCornerShape(6.dp))
+              .background(badgeColor.copy(alpha = 0.14f))
+              .padding(horizontal = 5.dp, vertical = 1.dp),
+          ) {
+            Text(
+              text = codecLabel,
+              color = badgeColor,
+              fontSize = 9.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+            )
+          }
         }
       }
 
@@ -1255,7 +1395,8 @@ private fun MiniPlayerControls(
   canSkipNext: Boolean,
   onSurfaceColor: Color,
   primaryColor: Color,
-  onPrimaryColor: Color
+  onPrimaryColor: Color,
+  showPrevious: Boolean = true,
 ) {
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
   val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -1264,23 +1405,23 @@ private fun MiniPlayerControls(
   val effectiveIsPlaying = if (isCasting) castIsPlaying else isPlaying
   val isMuted by playerConnection.isMuted.collectAsState()
   val wavyPlayPause by echo.music.iad1tya.utils.rememberPreference(echo.music.iad1tya.constants.WavyPlayPauseKey, defaultValue = true)
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    IconButton(
-      enabled = canSkipPrevious && !isListenTogetherGuest,
-      onClick =
-        if (isListenTogetherGuest) ({})
-        else ({ playerConnection.player.seekToPreviousMediaItem() }),
-      modifier = Modifier.size(32.dp)
-    ) {
-      Icon(
-        painter = painterResource(R.drawable.skip_previous),
-        contentDescription = null,
-        tint = onSurfaceColor,
-        modifier = Modifier.size(20.dp)
-      )
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (showPrevious) {
+      IconButton(
+        enabled = canSkipPrevious && !isListenTogetherGuest,
+        onClick =
+          if (isListenTogetherGuest) ({})
+          else ({ playerConnection.player.seekToPreviousMediaItem() }),
+        modifier = Modifier.size(32.dp)
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.skip_previous),
+          contentDescription = null,
+          tint = onSurfaceColor,
+          modifier = Modifier.size(20.dp)
+        )
+      }
     }
-
-    Spacer(modifier = Modifier.width(12.dp))
 
     val cookieIndent by
       androidx.compose.animation.core.animateFloatAsState(
@@ -1314,7 +1455,7 @@ private fun MiniPlayerControls(
     Box(
       contentAlignment = Alignment.Center,
       modifier =
-        Modifier.size(48.dp).clip(CircleShape).clickable {
+        Modifier.size(42.dp).clip(CircleShape).clickable {
           if (isListenTogetherGuest) {
             playerConnection.toggleMute()
             return@clickable
@@ -1335,7 +1476,7 @@ private fun MiniPlayerControls(
             .graphicsLayer {
               rotationZ = rotation
               clip = true
-              shape = if (wavyPlayPause) PolygonCookieShape(sides = 9, indent = cookieIndent) else androidx.compose.foundation.shape.CircleShape
+              shape = if (wavyPlayPause) PolygonCookieShape(sides = 10, indent = cookieIndent) else androidx.compose.foundation.shape.CircleShape
             }
             .background(primaryColor)
       )
@@ -1352,11 +1493,9 @@ private fun MiniPlayerControls(
           ),
         contentDescription = null,
         tint = onPrimaryColor,
-        modifier = Modifier.size(24.dp)
+        modifier = Modifier.size(20.dp)
       )
     }
-
-    Spacer(modifier = Modifier.width(12.dp))
 
     IconButton(
       enabled = canSkipNext && !isListenTogetherGuest,

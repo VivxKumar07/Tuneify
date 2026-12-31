@@ -156,9 +156,10 @@ import echo.music.iad1tya.ui.component.glass.GlassArtworkCard
 import echo.music.iad1tya.ui.component.glass.HeroArtistCard
 import echo.music.iad1tya.ui.component.glass.HeroSpotlightCarousel
 import echo.music.iad1tya.ui.component.glass.SpotlightItem
+import echo.music.iad1tya.ui.component.glass.BrowseByMoodCards
+import echo.music.iad1tya.ui.component.glass.NewYear2027HeroBanner
 import echo.music.iad1tya.ui.component.glass.TuneifyDetailedSongCard
 import echo.music.iad1tya.ui.component.glass.TuneifyHomeLoadingShimmer
-import echo.music.iad1tya.ui.component.glass.TuneifyWrappedBannerCard
 import echo.music.iad1tya.ui.component.glass.MadeForYouCard
 import echo.music.iad1tya.ui.component.glass.TuneifyGlassTokens
 import echo.music.iad1tya.ui.component.glass.TuneifyGreeting
@@ -1202,58 +1203,56 @@ fun HomeScreen(
             greeting = timeGreeting,
             userName = resolvedUserName
           )
-          TuneifyWrappedBannerCard(
-            onClick = { navController.navigate("wrapped_2026") },
+          NewYear2027HeroBanner(
+            onExplorePicksClick = { navController.navigate("new_year_2027_picks") },
+            onSpotifyImportClick = { navController.navigate("settings/spotify_import") },
+            onStatsClick = { navController.navigate("stats") },
             modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
           )
         }
 
-        // 3. Hero card removed for a cleaner, more spacious YT Music-style Home layout
-
-        // 4. Mood & Genres Row at the top of Home (Horizontally scrollable glass pills)
+        // 3. Vibrant gradient "Browse by Mood" cards matching Desktop v1.3.1
         item(key = "tuneify_mood_and_genres_top") {
-          val defaultMoods = remember {
-            listOf(
-              "Chill" to "FEmusic_moods_and_genres",
-              "Workout" to "FEmusic_moods_and_genres",
-              "Romance" to "FEmusic_moods_and_genres",
-              "Party" to "FEmusic_moods_and_genres",
-              "Focus" to "FEmusic_moods_and_genres",
-              "Feel Good" to "FEmusic_moods_and_genres",
-              "Sleep" to "FEmusic_moods_and_genres",
-              "Energize" to "FEmusic_moods_and_genres"
-            )
-          }
-          val moodItems = explorePage?.moodAndGenres?.take(10)
+          BrowseByMoodCards(
+            onMoodClick = { moodQuery ->
+              navController.navigate("search/${java.net.URLEncoder.encode(moodQuery, "UTF-8")}")
+            },
+            modifier = Modifier.padding(bottom = 14.dp),
+          )
+        }
 
-          LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(bottom = 16.dp)
-          ) {
-            if (!moodItems.isNullOrEmpty()) {
-              items(moodItems.distinctBy { it.title }, key = { it.title }) { item ->
-                GlassPill(
-                  text = item.title,
-                  selected = false,
-                  onClick = {
-                    navController.navigate(
-                      "youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}"
-                    )
-                  }
-                )
-              }
-            } else {
-              items(defaultMoods, key = { it.first }) { (title, _) ->
-                GlassPill(
-                  text = title,
-                  selected = false,
-                  onClick = {
-                    navController.navigate("mood_and_genres")
-                  }
-                )
-              }
+        // 4. Hero Spotlight Carousel with champagne-gold hairline border & warm espresso scrim
+        val heroSpotlights = remember(songsForCarousel) {
+          songsForCarousel
+            .filter { !it.thumbnail.isNullOrBlank() }
+            .take(5)
+            .map { s ->
+              SpotlightItem(
+                id = s.id,
+                title = s.title,
+                subtitle = s.artists.joinToString(", ") { it.name },
+                artworkUrl = s.thumbnail!!,
+                videoId = s.id,
+                artistId = s.artists.firstOrNull()?.id,
+              )
             }
+        }
+        if (heroSpotlights.size >= 3) {
+          item(key = "tuneify_hero_spotlight_carousel") {
+            HeroSpotlightCarousel(
+              spotlights = heroSpotlights,
+              onPlayClick = { item ->
+                playerConnection?.playQueue(
+                  YouTubeQueue(endpoint = WatchEndpoint(videoId = item.videoId))
+                )
+              },
+              onClick = { item ->
+                playerConnection?.playQueue(
+                  YouTubeQueue(endpoint = WatchEndpoint(videoId = item.videoId))
+                )
+              },
+              modifier = Modifier.padding(bottom = 16.dp),
+            )
           }
         }
 
