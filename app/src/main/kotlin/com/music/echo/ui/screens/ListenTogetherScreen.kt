@@ -175,10 +175,21 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
         }
         is ListenTogetherEvent.RoomCreated -> {
           isCreatingRoom = false
+          joinErrorMessage = null
           val clipboard =
             context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
           val clip = android.content.ClipData.newPlainText("ListenTogetherRoom", event.roomCode)
           clipboard.setPrimaryClip(clip)
+        }
+        is ListenTogetherEvent.ServerError -> {
+          isCreatingRoom = false
+          isJoiningRoom = false
+          joinErrorMessage = event.message.ifBlank { "Server error (${event.code})" }
+        }
+        is ListenTogetherEvent.ConnectionError -> {
+          isCreatingRoom = false
+          isJoiningRoom = false
+          joinErrorMessage = event.error.ifBlank { "Connection failed" }
         }
         else -> {}
       }
@@ -466,8 +477,11 @@ fun ListenTogetherScreen(navController: NavController, showTopBar: Boolean = fal
                   listenTogetherManager.joinRoom(finalRoomCode, finalUsername)
                 }
               }
-            } else {
+            } else if (finalUsername.isBlank()) {
               Toast.makeText(context, R.string.error_username_empty, Toast.LENGTH_SHORT).show()
+            } else {
+              joinErrorMessage = invalidRoomCodeText
+              Toast.makeText(context, invalidRoomCodeText, Toast.LENGTH_SHORT).show()
             }
           },
           onFieldFocused = { coroutineScope.launch { bringIntoViewRequester.bringIntoView() } }

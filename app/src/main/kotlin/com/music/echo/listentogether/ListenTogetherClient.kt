@@ -352,7 +352,7 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
     encodeDefaults = true
   }
 
-  private val codec = MessageCodec(MessageFormat.JSON, false)
+  private val codec = MessageCodec(MessageFormat.PROTOBUF, false)
 
   @Volatile private var webSocket: WebSocket? = null
   private var pingJob: Job? = null
@@ -440,7 +440,7 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
     val serverUrl = getServerUrl()
     log(LogLevel.INFO, "Connecting to server", serverUrl)
 
-    codec.format = MessageFormat.JSON
+    codec.format = MessageFormat.PROTOBUF
     codec.compressionEnabled = false
 
     val request = Request.Builder().url(serverUrl).build()
@@ -806,6 +806,10 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
         codec.format = MessageFormat.PROTOBUF
         codec.compressionEnabled = true
         log(LogLevel.INFO, "Upgraded to Protobuf", "with compression")
+      } else if (detectedFormat == MessageFormat.JSON && codec.format == MessageFormat.PROTOBUF) {
+        codec.format = MessageFormat.JSON
+        codec.compressionEnabled = false
+        log(LogLevel.INFO, "Switched to JSON", "server responded in JSON")
       }
 
       val (msgType, payloadBytes) = codec.decode(data)

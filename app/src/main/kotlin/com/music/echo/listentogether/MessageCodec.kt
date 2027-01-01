@@ -37,7 +37,7 @@ class MessageCodec(
   }
 
   fun encode(msgType: String, payload: Any?): ByteArray {
-    return if (format == MessageFormat.PROTOBUF) {
+    return if (format == MessageFormat.PROTOBUF && payload !is ChatPayload) {
       encodeProtobuf(msgType, payload)
     } else {
       encodeJson(msgType, payload)
