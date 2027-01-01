@@ -42,6 +42,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +58,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -129,6 +134,8 @@ class LanSyncManager private constructor(private val appContext: Context) {
 
     private const val TAG = "LanSyncManager"
     private const val SERVICE_TYPE = "_echomusic._tcp."
+    private const val DEFAULT_DESKTOP_PORT = 45871
+    private val IPV4_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
     private const val PREFS_NAME = "lan_sync_prefs"
     private const val KEY_DEVICE_ID = "device_id"
     private const val KEY_PAIRED_PEER_ID = "paired_peer_id"
@@ -255,6 +262,7 @@ class LanSyncManager private constructor(private val appContext: Context) {
   @Volatile private var lastRemoteSeekMs: Long = 0L
 
   private val peerMap = ConcurrentHashMap<String, LanPeer>()
+  private val resolveMutex = Mutex()
   private var nsdManager: NsdManager? = null
   private var multicastLock: WifiManager.MulticastLock? = null
   private var serverSocket: ServerSocket? = null
@@ -509,41 +517,156 @@ class LanSyncManager private constructor(private val appContext: Context) {
     }
   }
 
+  @Synchronized
+  fun restartDiscovery() {
+    if (!running) {
+      start()
+      return
+    }
+    _statusMessage.value = "Scanning Wi-Fi for desktop..."
+    val nsd = nsdManager ?: (appContext.getSystemService(Context.NSD_SERVICE) as? NsdManager)
+    if (nsd == null) return
+    nsdManager = nsd
+    discoveryListener?.let {
+      try {
+        nsd.stopServiceDiscovery(it)
+      } catch (_: Exception) {}
+    }
+    discoveryListener = null
+    startDiscovery()
+    val port = serverSocket?.localPort
+    if (port != null && port > 0 && registrationListener == null) {
+      registerNsdService(port)
+    }
+    scope.launch {
+      // Probe any already-known peers so offline entries update promptly
+      peerMap.values.toList().forEach { peer -> refreshPeerState(peer) }
+    }
+  }
+
+  fun connectManualPeer(
+    rawHost: String,
+    port: Int = DEFAULT_DESKTOP_PORT,
+    onResult: ((Boolean, String) -> Unit)? = null,
+  ) {
+    val trimmed = rawHost.trim().removePrefix("http://").removePrefix("https://")
+    val hostPart = trimmed.substringBefore(":").substringBefore("/").trim()
+    val parsedPort =
+      if (trimmed.contains(":")) {
+        trimmed.substringAfter(":").substringBefore("/").toIntOrNull() ?: port
+      } else {
+        port
+      }
+    if (hostPart.isBlank() || parsedPort !in 1..65535) {
+      val msg = "Enter a valid IP address (e.g. 192.168.1.50)"
+      _statusMessage.value = msg
+      onResult?.invoke(false, msg)
+      return
+    }
+    scope.launch {
+      try {
+        val tempPeer =
+          LanPeer(
+            id = "manual:$hostPart:$parsedPort",
+            name = "Desktop ($hostPart)",
+            platform = "desktop",
+            host = hostPart,
+            port = parsedPort,
+          )
+        val req = Request.Builder().url("${tempPeer.baseUrl}/v1/state").get().build()
+        val body =
+          httpClient.newCall(req).execute().use { resp ->
+            if (resp.isSuccessful) resp.body.string() else null
+          }
+        if (body == null) {
+          val msg = "Could not reach $hostPart:$parsedPort on this Wi-Fi"
+          _statusMessage.value = msg
+          withContext(Dispatchers.Main) { onResult?.invoke(false, msg) }
+          return@launch
+        }
+        val st = parsePeerState(JSONObject(body))
+        val id = st.deviceId.ifBlank { tempPeer.id }
+        val peer =
+          LanPeer(
+            id = id,
+            name = st.deviceName.ifBlank { tempPeer.name },
+            platform = st.platform.ifBlank { "desktop" },
+            host = hostPart,
+            port = parsedPort,
+          )
+        peerMap[id] = peer
+        _remoteStates.value = _remoteStates.value + (id to st)
+        publishPeers()
+        val msg = "Found ${peer.name} at $hostPart:$parsedPort"
+        _statusMessage.value = msg
+        withContext(Dispatchers.Main) { onResult?.invoke(true, msg) }
+      } catch (e: Exception) {
+        val msg = "Connection failed: ${e.message ?: "Unreachable"}"
+        _statusMessage.value = msg
+        withContext(Dispatchers.Main) { onResult?.invoke(false, msg) }
+      }
+    }
+  }
+
   @Suppress("DEPRECATION")
   private fun resolvePeer(serviceInfo: NsdServiceInfo) {
     val nsd = nsdManager ?: return
-    try {
-      nsd.resolveService(
-        serviceInfo,
-        object : NsdManager.ResolveListener {
-          override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-            Log.w(TAG, "Resolve failed for ${info.serviceName}: $errorCode")
-          }
+    scope.launch {
+      resolveMutex.withLock {
+        withTimeoutOrNull(3000L) {
+          suspendCancellableCoroutine<Unit> { cont ->
+            try {
+              nsd.resolveService(
+                serviceInfo,
+                object : NsdManager.ResolveListener {
+                  override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                    Log.w(TAG, "Resolve failed for ${info.serviceName}: $errorCode")
+                    if (cont.isActive) cont.resume(Unit)
+                  }
 
-          override fun onServiceResolved(resolved: NsdServiceInfo) {
-            val host = resolved.host?.hostAddress ?: return
-            val port = resolved.port
-            if (port <= 0) return
-            val attrs = resolved.attributes
-            val id =
-              attrs["id"]?.toString(StandardCharsets.UTF_8)?.takeIf { it.isNotBlank() }
-                ?: resolved.serviceName
-            if (id == deviceId) return
-            val name =
-              attrs["name"]?.toString(StandardCharsets.UTF_8)?.takeIf { it.isNotBlank() }
-                ?: resolved.serviceName
-            val platform =
-              attrs["platform"]?.toString(StandardCharsets.UTF_8)?.takeIf { it.isNotBlank() }
-                ?: "desktop"
-            peerMap[id] =
-              LanPeer(id = id, name = name, platform = platform, host = host, port = port)
-            publishPeers()
-            scope.launch { refreshPeerState(peerMap[id] ?: return@launch) }
+                  override fun onServiceResolved(resolved: NsdServiceInfo) {
+                    try {
+                      val attrs = resolved.attributes
+                      val txtIp =
+                        attrs["ip"]?.toString(StandardCharsets.UTF_8)?.trim()?.takeIf {
+                          IPV4_REGEX.matches(it)
+                        }
+                      val resolvedHost = resolved.host?.hostAddress?.trim()
+                      val host =
+                        txtIp
+                          ?: resolvedHost?.takeIf { IPV4_REGEX.matches(it) }
+                          ?: return
+                      val port = resolved.port
+                      if (port <= 0) return
+                      val id =
+                        attrs["id"]?.toString(StandardCharsets.UTF_8)?.takeIf { it.isNotBlank() }
+                          ?: resolved.serviceName
+                      if (id == deviceId) return
+                      val name =
+                        attrs["name"]?.toString(StandardCharsets.UTF_8)?.takeIf { it.isNotBlank() }
+                          ?: resolved.serviceName
+                      val platform =
+                        attrs["platform"]?.toString(StandardCharsets.UTF_8)?.takeIf {
+                          it.isNotBlank()
+                        } ?: "desktop"
+                      val peer =
+                        LanPeer(id = id, name = name, platform = platform, host = host, port = port)
+                      peerMap[id] = peer
+                      publishPeers()
+                      scope.launch { refreshPeerState(peer) }
+                    } finally {
+                      if (cont.isActive) cont.resume(Unit)
+                    }
+                  }
+                },
+              )
+            } catch (e: Exception) {
+              Log.w(TAG, "resolveService error", e)
+              if (cont.isActive) cont.resume(Unit)
+            }
           }
-        },
-      )
-    } catch (e: Exception) {
-      Log.w(TAG, "resolveService error", e)
+        }
+      }
     }
   }
 

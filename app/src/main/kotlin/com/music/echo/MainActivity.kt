@@ -279,6 +279,7 @@ class MainActivity : ComponentActivity() {
 
   @Inject
   lateinit var listenTogetherManager: echo.music.iad1tya.listentogether.ListenTogetherManager
+  private lateinit var lanSyncManager: echo.music.iad1tya.lansync.LanSyncManager
   private lateinit var navController: NavHostController
   private var pendingIntent: Intent? = null
 
@@ -294,6 +295,9 @@ class MainActivity : ComponentActivity() {
             Timber.tag("MainActivity").d("PlayerConnection created successfully")
 
             listenTogetherManager.setPlayerConnection(playerConnection)
+            if (::lanSyncManager.isInitialized) {
+              lanSyncManager.attachPlayerConnection(playerConnection)
+            }
           } catch (e: Exception) {
             Timber.tag("MainActivity").e(e, "Failed to create PlayerConnection")
 
@@ -303,6 +307,9 @@ class MainActivity : ComponentActivity() {
                 playerConnection =
                   PlayerConnection(this@MainActivity, service, database, lifecycleScope)
                 listenTogetherManager.setPlayerConnection(playerConnection)
+                if (::lanSyncManager.isInitialized) {
+                  lanSyncManager.attachPlayerConnection(playerConnection)
+                }
               } catch (e2: Exception) {
                 Timber.tag("MainActivity").e(e2, "Failed to create PlayerConnection on retry")
               }
@@ -314,6 +321,9 @@ class MainActivity : ComponentActivity() {
       override fun onServiceDisconnected(name: ComponentName?) {
 
         listenTogetherManager.setPlayerConnection(null)
+        if (::lanSyncManager.isInitialized) {
+          lanSyncManager.attachPlayerConnection(null)
+        }
         playerConnection?.dispose()
         playerConnection = null
       }
@@ -366,6 +376,12 @@ class MainActivity : ComponentActivity() {
     super.onDestroy()
     val wasPlaying = playerConnection?.isPlaying?.value == true
     listenTogetherManager.setPlayerConnection(null)
+    if (::lanSyncManager.isInitialized) {
+      lanSyncManager.attachPlayerConnection(null)
+      if (isFinishing) {
+        lanSyncManager.stop()
+      }
+    }
     playerConnection?.dispose()
     if (dataStore.get(StopMusicOnTaskClearKey, false) && wasPlaying && isFinishing) {
       stopService(Intent(this, MusicService::class.java))
@@ -424,6 +440,8 @@ class MainActivity : ComponentActivity() {
     WindowCompat.setDecorFitsSystemWindows(window, false)
 
     listenTogetherManager.initialize()
+    lanSyncManager = echo.music.iad1tya.lansync.LanSyncManager.getInstance(this)
+    lanSyncManager.start()
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
       val locale =
@@ -1803,6 +1821,45 @@ class MainActivity : ComponentActivity() {
                 showIntroAnimation = false
                 triggerWishIfNeeded()
               }
+            )
+          }
+
+          val incomingPair by lanSyncManager.incomingPairRequest.collectAsState()
+          incomingPair?.let { req ->
+            var pairCodeInput by remember(req.peer.id, req.expiresAtMs) { mutableStateOf("") }
+            androidx.compose.material3.AlertDialog(
+              onDismissRequest = { lanSyncManager.dismissIncomingPairRequest() },
+              title = { androidx.compose.material3.Text("Pair with ${req.peer.name}") },
+              text = {
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                  androidx.compose.material3.Text(
+                    "Enter the 6-digit code shown on ${req.peer.name}:"
+                  )
+                  androidx.compose.material3.OutlinedTextField(
+                    value = pairCodeInput,
+                    onValueChange = { v -> pairCodeInput = v.filter { it.isDigit() }.take(6) },
+                    singleLine = true,
+                    placeholder = { androidx.compose.material3.Text("000000") },
+                    isError = req.error != null,
+                    supportingText = req.error?.let { err -> { androidx.compose.material3.Text(err) } },
+                  )
+                }
+              },
+              confirmButton = {
+                androidx.compose.material3.Button(
+                  onClick = { lanSyncManager.submitIncomingPairCode(pairCodeInput) },
+                  enabled = !req.busy && pairCodeInput.length == 6,
+                ) {
+                  androidx.compose.material3.Text(if (req.busy) "Pairing..." else "Pair")
+                }
+              },
+              dismissButton = {
+                androidx.compose.material3.TextButton(
+                  onClick = { lanSyncManager.dismissIncomingPairRequest() }
+                ) {
+                  androidx.compose.material3.Text("Cancel")
+                }
+              },
             )
           }
         }

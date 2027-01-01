@@ -20,8 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,15 +34,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -81,10 +88,90 @@ fun EchoConnectSettingsScreen(
   val statusMessage by lanManager.statusMessage.collectAsState()
 
   val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+  var showManualConnectDialog by remember { mutableStateOf(false) }
+  var manualHostInput by remember { mutableStateOf("") }
+  var manualPortInput by remember { mutableStateOf("45871") }
+  var manualError by remember { mutableStateOf<String?>(null) }
+  var manualBusy by remember { mutableStateOf(false) }
+
+  LaunchedEffect(lanManager) { lanManager.start() }
+
+  if (showManualConnectDialog) {
+    AlertDialog(
+      onDismissRequest = { if (!manualBusy) showManualConnectDialog = false },
+      title = { Text("Connect by IP") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text(
+            "Enter your Desktop PC's local Wi-Fi IP address if automatic discovery is blocked by your router.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          OutlinedTextField(
+            value = manualHostInput,
+            onValueChange = {
+              manualHostInput = it
+              manualError = null
+            },
+            label = { Text("IP address") },
+            placeholder = { Text("192.168.1.50") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          OutlinedTextField(
+            value = manualPortInput,
+            onValueChange = {
+              manualPortInput = it.filter(Char::isDigit).take(5)
+              manualError = null
+            },
+            label = { Text("Port") },
+            placeholder = { Text("45871") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          manualError?.let { err ->
+            Text(
+              text = err,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.error,
+            )
+          }
+        }
+      },
+      confirmButton = {
+        Button(
+          enabled = !manualBusy && manualHostInput.isNotBlank(),
+          onClick = {
+            manualBusy = true
+            manualError = null
+            val port = manualPortInput.toIntOrNull() ?: 45871
+            lanManager.connectManualPeer(manualHostInput, port) { ok, msg ->
+              manualBusy = false
+              if (ok) {
+                showManualConnectDialog = false
+              } else {
+                manualError = msg
+              }
+            }
+          },
+        ) {
+          Text(if (manualBusy) "Connecting..." else "Connect")
+        }
+      },
+      dismissButton = {
+        TextButton(
+          enabled = !manualBusy,
+          onClick = { showManualConnectDialog = false },
+        ) {
+          Text("Cancel")
+        }
+      },
+    )
+  }
 
   Column(modifier = Modifier.fillMaxSize()) {
     TopAppBar(
-      title = { Text("Echo Connect") },
+      title = { Text("Tuneify Connect") },
       navigationIcon = {
         IconButton(
           onClick = navController::navigateUp,
@@ -93,6 +180,17 @@ fun EchoConnectSettingsScreen(
           Icon(
             painter = painterResource(R.drawable.arrow_back),
             contentDescription = null,
+          )
+        }
+      },
+      actions = {
+        IconButton(
+          onClick = { lanManager.restartDiscovery() },
+          onLongClick = {},
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Refresh,
+            contentDescription = "Rescan Wi-Fi",
           )
         }
       },
@@ -134,7 +232,7 @@ fun EchoConnectSettingsScreen(
           }
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "Echo Connect",
+              text = "Tuneify Connect",
               style = MaterialTheme.typography.titleMedium,
               fontWeight = FontWeight.SemiBold,
             )
@@ -317,44 +415,67 @@ fun EchoConnectSettingsScreen(
       Material3SettingsGroup(
         title = "Available Devices",
         items =
-          if (peers.isEmpty()) {
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_echo_connect),
-                title = { Text("Searching Wi-Fi...") },
-                description = { Text("Open Echo Music on your Desktop on the same Wi-Fi") },
-                onClick = {},
-              ),
-            )
-          } else {
-            peers.map { peer ->
-              val isPaired = peer.id == pairedPeerId
-              val peerIcon =
-                if (peer.platform.equals("android", ignoreCase = true)) Icons.Filled.PhoneAndroid
-                else Icons.Filled.Computer
+          buildList {
+            if (peers.isEmpty()) {
+              add(
+                Material3SettingsItem(
+                  icon = painterResource(R.drawable.ic_echo_connect),
+                  title = { Text("Searching Wi-Fi...") },
+                  description = {
+                    Text("Open Tuneify on your Desktop on the same Wi-Fi, or tap Rescan")
+                  },
+                  onClick = { lanManager.restartDiscovery() },
+                ),
+              )
+            } else {
+              peers.forEach { peer ->
+                val isPaired = peer.id == pairedPeerId
+                val peerIcon =
+                  if (peer.platform.equals("android", ignoreCase = true)) Icons.Filled.PhoneAndroid
+                  else Icons.Filled.Computer
+                add(
+                  Material3SettingsItem(
+                    customIcon = {
+                      Icon(
+                        imageVector = peerIcon,
+                        contentDescription = null,
+                        tint =
+                          if (isPaired) MaterialTheme.colorScheme.primary
+                          else MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    },
+                    title = { Text(peer.name) },
+                    description = {
+                      Text(
+                        if (isPaired) "Bound • ${peer.host}" else "Tap to pair • ${peer.host}",
+                      )
+                    },
+                    onClick = {
+                      if (!isPaired) {
+                        lanManager.startPairing(peer)
+                      }
+                    },
+                  ),
+                )
+              }
+            }
+            add(
               Material3SettingsItem(
                 customIcon = {
                   Icon(
-                    imageVector = peerIcon,
+                    imageVector = Icons.Filled.Lan,
                     contentDescription = null,
-                    tint =
-                      if (isPaired) MaterialTheme.colorScheme.primary
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 },
-                title = { Text(peer.name) },
-                description = {
-                  Text(
-                    if (isPaired) "Bound • ${peer.host}" else "Tap to pair • ${peer.host}",
-                  )
-                },
+                title = { Text("Connect by IP address") },
+                description = { Text("Fallback if your router blocks Wi-Fi auto-discovery") },
                 onClick = {
-                  if (!isPaired) {
-                    lanManager.startPairing(peer)
-                  }
+                  manualError = null
+                  showManualConnectDialog = true
                 },
-              )
-            }
+              ),
+            )
           },
       )
 
