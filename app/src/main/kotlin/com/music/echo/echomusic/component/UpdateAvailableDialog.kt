@@ -83,10 +83,12 @@ fun UpdateAvailableDialog(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           }
           context.startActivity(intent)
+          downloadError = "Allow \"Install unknown apps\" for Tuneify, then tap Install Now."
           return
         }
       }
 
+      downloadError = null
       val contentUri = FileProvider.getUriForFile(
         context,
         "${context.packageName}.FileProvider",
@@ -99,6 +101,17 @@ fun UpdateAvailableDialog(
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
       context.startActivity(installIntent)
+    } catch (e: SecurityException) {
+      downloadError = "In-app install unavailable in this build. Opening download page..."
+      val fallbackUrl = apkUrl?.takeIf { it.isNotBlank() }
+        ?: "https://github.com/VivxKumar07/Tuneify/releases/tag/$version"
+      runCatching {
+        context.startActivity(
+          Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+        )
+      }
     } catch (e: Exception) {
       downloadError = "Installation error: ${e.message}"
     }
@@ -106,7 +119,7 @@ fun UpdateAvailableDialog(
 
   fun startDownload() {
     val downloadEndpoint = apkUrl?.takeIf { it.isNotBlank() }
-      ?: "https://github.com/VivxKumar07/Tuneify/releases/download/$version/app-universal-gms-debug.apk"
+      ?: "https://github.com/VivxKumar07/Tuneify/releases/download/$version/Tuneify_${version}_arm64-v8a_release.apk"
 
     isDownloading = true
     downloadError = null
