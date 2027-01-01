@@ -156,7 +156,6 @@ import echo.music.iad1tya.ui.component.glass.GlassArtworkCard
 import echo.music.iad1tya.ui.component.glass.HeroArtistCard
 import echo.music.iad1tya.ui.component.glass.HeroSpotlightCarousel
 import echo.music.iad1tya.ui.component.glass.SpotlightItem
-import echo.music.iad1tya.ui.component.glass.BrowseByMoodCards
 import echo.music.iad1tya.ui.component.glass.NewYear2027HeroBanner
 import echo.music.iad1tya.ui.component.glass.TuneifyDetailedSongCard
 import echo.music.iad1tya.ui.component.glass.TuneifyHomeLoadingShimmer
@@ -1227,17 +1226,7 @@ fun HomeScreen(
           )
         }
 
-        // 3. Vibrant gradient "Browse by Mood" cards matching Desktop v1.3.1
-        item(key = "tuneify_mood_and_genres_top") {
-          BrowseByMoodCards(
-            onMoodClick = { moodQuery ->
-              navController.navigate("search/${java.net.URLEncoder.encode(moodQuery, "UTF-8")}")
-            },
-            modifier = Modifier.padding(bottom = 14.dp),
-          )
-        }
-
-        // 4. Hero Spotlight Carousel with champagne-gold hairline border & warm espresso scrim
+        // 3. Hero Spotlight Carousel with champagne-gold hairline border & warm espresso scrim
         if (heroSpotlights.size >= 3) {
           item(key = "tuneify_hero_spotlight_carousel") {
             HeroSpotlightCarousel(
