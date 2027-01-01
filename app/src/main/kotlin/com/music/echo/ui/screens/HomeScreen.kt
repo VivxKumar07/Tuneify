@@ -1172,7 +1172,23 @@ fun HomeScreen(
       }
 
       val madeForYouItems = viewModel.madeForYou.collectAsState().value
-      val defaultBannerArt = "https://www.igrandtheftauto.com/gta6/images/justice-flower-in-a-hurricane.jpg" 
+      val defaultBannerArt = "https://www.igrandtheftauto.com/gta6/images/justice-flower-in-a-hurricane.jpg"
+
+      val heroSpotlights = remember(songsForCarousel) {
+        songsForCarousel
+          .filter { !it.thumbnail.isNullOrBlank() }
+          .take(5)
+          .map { s ->
+            SpotlightItem(
+              id = s.id,
+              title = s.title,
+              subtitle = s.artists.joinToString(", ") { it.name },
+              artworkUrl = s.thumbnail!!,
+              videoId = s.id,
+              artistId = s.artists.firstOrNull()?.id,
+            )
+          }
+      }
 
       LazyColumn(
         state = lazylistState,
@@ -1222,21 +1238,6 @@ fun HomeScreen(
         }
 
         // 4. Hero Spotlight Carousel with champagne-gold hairline border & warm espresso scrim
-        val heroSpotlights = remember(songsForCarousel) {
-          songsForCarousel
-            .filter { !it.thumbnail.isNullOrBlank() }
-            .take(5)
-            .map { s ->
-              SpotlightItem(
-                id = s.id,
-                title = s.title,
-                subtitle = s.artists.joinToString(", ") { it.name },
-                artworkUrl = s.thumbnail!!,
-                videoId = s.id,
-                artistId = s.artists.firstOrNull()?.id,
-              )
-            }
-        }
         if (heroSpotlights.size >= 3) {
           item(key = "tuneify_hero_spotlight_carousel") {
             HeroSpotlightCarousel(

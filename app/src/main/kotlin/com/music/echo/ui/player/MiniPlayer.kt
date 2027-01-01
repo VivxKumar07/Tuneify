@@ -421,6 +421,7 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
   }
   val onSurfaceColor = MaterialTheme.colorScheme.onSurface
   val errorColor = MaterialTheme.colorScheme.error
+  val progressPrimaryColor = MaterialTheme.colorScheme.primary
   val leftGlowColor = if (ambientAlbumColor != Color.Unspecified) ambientAlbumColor else NewYear2027Tokens.Champagne
 
   Box(
@@ -619,7 +620,7 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
           ) {
             Icon(
               painter = painterResource(
-                if (isBluetoothConnected) R.drawable.headset else R.drawable.volume_up
+                if (isBluetoothConnected) R.drawable.bluetooth else R.drawable.volume_up
               ),
               contentDescription = "Audio output",
               tint = onSurfaceColor.copy(alpha = 0.8f),
@@ -654,7 +655,7 @@ private fun NewMiniPlayer(progressState: ProgressState, modifier: Modifier = Mod
                 )
               } else {
                 drawRect(
-                  color = MaterialTheme.colorScheme.primary,
+                  color = progressPrimaryColor,
                   size = Size(w, size.height),
                 )
               }
